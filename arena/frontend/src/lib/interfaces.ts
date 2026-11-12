@@ -7,7 +7,13 @@ export const TOURNAMENT_STATUS = {
 
 export type TOURNAMENT_STATUS = (typeof TOURNAMENT_STATUS)[keyof typeof TOURNAMENT_STATUS];
 
-export const APPLICATION_STATUS = { PENDING: "pending", APPROVED: "approved", REJECTED: "rejected" } as const;
+export const APPLICATION_STATUS = {
+  PENDING: "pending",
+  APPROVED: "approved",
+  RETURNED: "returned",
+  REJECTED: "rejected",
+  WITHDRAWN: "withdrawn",
+} as const;
 export type APPLICATION_STATUS = (typeof APPLICATION_STATUS)[keyof typeof APPLICATION_STATUS];
 
 export const ROUND_TYPE = {
@@ -59,6 +65,8 @@ export interface Tournament {
   registration_start_date: string;
   registration_end_date: string;
   image_url: string;
+  /** Set once Tatami took the bootstrap snapshot; closes coach registration. */
+  bootstrapped_at?: string | null;
 }
 
 export type TournamentCreate = Omit<Tournament, "id" | "status" | "image_url"> & {
@@ -76,9 +84,18 @@ export interface Application {
 export interface ApplicationResponse extends Application {
   id: number;
   status: APPLICATION_STATUS;
+  comment: string | null;
+  review_comment: string | null;
+  /** Coach who submitted it from the cabinet; null when entered by the admin. */
+  coach_id: number | null;
+  created_at: string;
+  updated_at: string;
   athlete: Athlete;
   category: Category;
+  events: ApplicationEvent[];
 }
+
+export type ApplicationReviewAction = "return" | "reject" | "unapprove" | "reopen";
 
 export type Participant = {
   id: number;

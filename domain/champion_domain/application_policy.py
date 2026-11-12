@@ -3,6 +3,10 @@
 Coach: edits and withdraws only before review (pending/returned) and can
 resubmit returned or withdrawn applications. After approval only the admin
 changes an application.
+
+Admin: reviews pending applications (approve/return/reject), can take an
+approval back (to pending, or rejected when the athlete drops out) and can
+reopen a rejected application by mistake.
 """
 
 from .statuses import ApplicationStatus
@@ -14,9 +18,9 @@ ADMIN_APPLICATION_TRANSITIONS: dict[ApplicationStatus, frozenset[ApplicationStat
     ApplicationStatus.PENDING: frozenset(
         {ApplicationStatus.APPROVED, ApplicationStatus.RETURNED, ApplicationStatus.REJECTED}
     ),
-    ApplicationStatus.APPROVED: frozenset({ApplicationStatus.PENDING}),
-    ApplicationStatus.RETURNED: frozenset(),
-    ApplicationStatus.REJECTED: frozenset(),
+    ApplicationStatus.APPROVED: frozenset({ApplicationStatus.PENDING, ApplicationStatus.REJECTED}),
+    ApplicationStatus.RETURNED: frozenset({ApplicationStatus.REJECTED}),
+    ApplicationStatus.REJECTED: frozenset({ApplicationStatus.PENDING}),
     ApplicationStatus.WITHDRAWN: frozenset(),
 }
 

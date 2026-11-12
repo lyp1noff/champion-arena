@@ -43,7 +43,7 @@ def today_utc() -> date:
 
 
 def is_registration_open(tournament: Tournament, today: date) -> bool:
-    if tournament.status != TournamentStatus.UPCOMING.value:
+    if tournament.status != TournamentStatus.UPCOMING.value or tournament.bootstrapped_at is not None:
         return False
     start, end = tournament.registration_start_date, tournament.registration_end_date
     return start is not None and end is not None and start <= today <= end

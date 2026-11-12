@@ -65,4 +65,7 @@ class ApplicationPolicyTests(unittest.TestCase):
         self.assertTrue(admin_can_transition(ApplicationStatus.PENDING, ApplicationStatus.RETURNED))
         self.assertTrue(admin_can_transition(ApplicationStatus.APPROVED, ApplicationStatus.PENDING))
         self.assertFalse(admin_can_transition(ApplicationStatus.RETURNED, ApplicationStatus.APPROVED))
-        self.assertFalse(admin_can_transition(ApplicationStatus.REJECTED, ApplicationStatus.PENDING))
+        self.assertTrue(admin_can_transition(ApplicationStatus.APPROVED, ApplicationStatus.REJECTED))
+        self.assertTrue(admin_can_transition(ApplicationStatus.REJECTED, ApplicationStatus.PENDING))
+        self.assertFalse(admin_can_transition(ApplicationStatus.REJECTED, ApplicationStatus.APPROVED))
+        self.assertFalse(admin_can_transition(ApplicationStatus.WITHDRAWN, ApplicationStatus.PENDING))

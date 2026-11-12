@@ -298,7 +298,9 @@
       "approved": "approved",
       "returned": "returned for changes",
       "rejected": "rejected",
-      "unapproved": "approval revoked"
+      "unapproved": "approval revoked",
+      "reopened": "reopened",
+      "removed": "removed from the bracket"
     }
   },
   "SetPassword": {
@@ -314,5 +316,49 @@
     "mismatch": "Passwords do not match",
     "success": "Password saved. You can log in now.",
     "error": "Could not save the password. The link may already have been used."
+  },
+  "AdminApplications": {
+    "title": "Applications",
+    "all": "All",
+    "search": "Search: athlete, coach, category...",
+    "athlete": "Athlete",
+    "coaches": "Coaches",
+    "category": "Category",
+    "status": "Status",
+    "comments": "Comments",
+    "empty": "No applications",
+    "fromCabinet": "from the coach cabinet",
+    "byAdmin": "entered by admin",
+    "history": "History",
+    "noHistory": "No history (created before the audit log)",
+    "error": "Action failed",
+    "cancel": "Cancel",
+    "commentRequired": "What to fix (required)",
+    "commentOptional": "Comment for the coach (optional)",
+    "actions": {
+      "approve": "Approve",
+      "return": "Return for changes",
+      "reject": "Reject",
+      "unapprove": "Revoke approval",
+      "reopen": "Reopen"
+    },
+    "done": {
+      "approve": "Approved and added to the bracket",
+      "return": "Returned to the coach",
+      "reject": "Rejected",
+      "unapprove": "Approval revoked, athlete removed from the bracket",
+      "reopen": "Application is pending again"
+    },
+    "hints": {
+      "return": "The coach will see the comment and can fix the application.",
+      "reject": "Final. If the athlete is in a bracket they will be removed.",
+      "unapprove": "The athlete will be removed from the bracket and the application goes back to pending.",
+      "reopen": "The application goes back to pending."
+    },
+    "lock": {
+      "message": "Tatami took the tournament snapshot at {date}: coach registration is closed. Bracket changes after that need a rebootstrap.",
+      "reopen": "Reopen registration",
+      "reopened": "Registration reopened"
+    }
   }
 }

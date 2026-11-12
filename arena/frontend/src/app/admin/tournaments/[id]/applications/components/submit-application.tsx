@@ -8,14 +8,14 @@ import { toast } from "sonner";
 
 import AthleteForm from "@/components/athlete-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { approveAllApplications, createApplication, getApplications } from "@/lib/api/applications";
 import { ApplicationResponse, Athlete, Category, Coach } from "@/lib/interfaces";
+
+import ApplicationsReview from "./applications-review";
 
 interface Props {
   tournamentId: number;
@@ -103,158 +103,125 @@ export default function SubmitApplication({ tournamentId, coaches, athletes, cat
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 mx-auto">
-      <div className="flex-1 space-y-4 max-w-md mx-auto">
-        {/* Coach selector */}
-        <Popover open={openCoach} onOpenChange={setOpenCoach}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="w-full text-left min-h-10">
-              {selectedCoach ? `${selectedCoach.last_name}` : t("selectCoach")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-            <Command>
-              <CommandInput placeholder="Search coaches..." />
-              <CommandList>
-                <CommandEmpty>{t("noCoachesFound")}</CommandEmpty>
-                {coaches.map((coach) => (
-                  <CommandItem
-                    key={coach.id}
-                    value={coach.last_name}
-                    onSelect={() => {
-                      setSelectedCoach(coach);
-                      setSelectedAthlete(null);
-                      setSelectedCategory(null);
-                      setOpenCoach(false);
-                    }}
-                  >
-                    {coach.last_name}
-                  </CommandItem>
-                ))}
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-
-        {/* Athlete selector */}
-        <Popover open={openAthlete} onOpenChange={setOpenAthlete}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="w-full text-left min-h-10">
-              {selectedAthlete ? `${selectedAthlete.last_name} ${selectedAthlete.first_name}` : t("selectAthlete")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-            <Command>
-              <CommandInput placeholder="Search athletes..." />
-              <CommandList>
-                <CommandEmpty>
-                  {t("noAthletesFound")}
-                  <div className="mt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setOpenAthlete(false);
-                        setAthleteDialogOpen(true);
+    <div className="space-y-8">
+      <div className="flex flex-col lg:flex-row gap-6 mx-auto">
+        <div className="flex-1 space-y-4 max-w-md mx-auto">
+          {/* Coach selector */}
+          <Popover open={openCoach} onOpenChange={setOpenCoach}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-full text-left min-h-10">
+                {selectedCoach ? `${selectedCoach.last_name}` : t("selectCoach")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <Command>
+                <CommandInput placeholder="Search coaches..." />
+                <CommandList>
+                  <CommandEmpty>{t("noCoachesFound")}</CommandEmpty>
+                  {coaches.map((coach) => (
+                    <CommandItem
+                      key={coach.id}
+                      value={coach.last_name}
+                      onSelect={() => {
+                        setSelectedCoach(coach);
+                        setSelectedAthlete(null);
+                        setSelectedCategory(null);
+                        setOpenCoach(false);
                       }}
                     >
-                      {t("createNewAthlete")}
-                    </Button>
-                  </div>
-                </CommandEmpty>
-
-                {filteredAthletes.map((athlete) => (
-                  <CommandItem
-                    key={athlete.id}
-                    value={`${athlete.last_name} ${athlete.first_name}`}
-                    onSelect={() => {
-                      setSelectedAthlete(athlete);
-                      setSelectedCategory(null);
-                      setOpenAthlete(false);
-                    }}
-                  >
-                    {athlete.last_name} {athlete.first_name}
-                  </CommandItem>
-                ))}
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-
-        {/* Category selector */}
-        <Popover open={openCategory} onOpenChange={setOpenCategory}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="w-full text-left min-h-10">
-              {selectedCategory ? selectedCategory.name : t("selectCategory")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-            <Command>
-              <CommandInput placeholder="Search categories..." />
-              <CommandList>
-                <CommandEmpty>{t("noCategoriesFound")}</CommandEmpty>
-                {filteredCategories.map((cat) => (
-                  <CommandItem
-                    key={cat.id}
-                    value={cat.name}
-                    onSelect={() => {
-                      setSelectedCategory(cat);
-                      setOpenCategory(false);
-                    }}
-                  >
-                    {cat.name}
-                  </CommandItem>
-                ))}
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-
-        <Button className="w-full" onClick={submitApplication} disabled={!selectedAthlete || !selectedCategory}>
-          {t("submitApplication")}
-        </Button>
-      </div>
-
-      <div className="flex flex-1 flex-col space-y-4">
-        {/* Sidebar with submitted applications */}
-        <Card className="w-full max-h-96 flex flex-col">
-          <CardHeader>
-            <CardTitle>{t("submittedApplications")}</CardTitle>
-          </CardHeader>
-          <CardContent className="overflow-y-auto">
-            {submitted.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("noApplicationsYet")}</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Athlete</TableHead>
-                    <TableHead>Coaches</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {submitted.map((app) => (
-                    <TableRow key={app.id}>
-                      <TableCell>
-                        {app.athlete.last_name} {app.athlete.first_name}
-                      </TableCell>
-                      <TableCell>
-                        {app.athlete.coaches_last_name?.length ? app.athlete.coaches_last_name.join(", ") : "No coach"}
-                      </TableCell>
-                      <TableCell>{app.category.name}</TableCell>
-                      <TableCell>{app.status}</TableCell>
-                    </TableRow>
+                      {coach.last_name}
+                    </CommandItem>
                   ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
 
-        <Button onClick={approveAll}>{t("approveAllApplications")}</Button>
+          {/* Athlete selector */}
+          <Popover open={openAthlete} onOpenChange={setOpenAthlete}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-full text-left min-h-10">
+                {selectedAthlete ? `${selectedAthlete.last_name} ${selectedAthlete.first_name}` : t("selectAthlete")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <Command>
+                <CommandInput placeholder="Search athletes..." />
+                <CommandList>
+                  <CommandEmpty>
+                    {t("noAthletesFound")}
+                    <div className="mt-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setOpenAthlete(false);
+                          setAthleteDialogOpen(true);
+                        }}
+                      >
+                        {t("createNewAthlete")}
+                      </Button>
+                    </div>
+                  </CommandEmpty>
+
+                  {filteredAthletes.map((athlete) => (
+                    <CommandItem
+                      key={athlete.id}
+                      value={`${athlete.last_name} ${athlete.first_name}`}
+                      onSelect={() => {
+                        setSelectedAthlete(athlete);
+                        setSelectedCategory(null);
+                        setOpenAthlete(false);
+                      }}
+                    >
+                      {athlete.last_name} {athlete.first_name}
+                    </CommandItem>
+                  ))}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
+          {/* Category selector */}
+          <Popover open={openCategory} onOpenChange={setOpenCategory}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-full text-left min-h-10">
+                {selectedCategory ? selectedCategory.name : t("selectCategory")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <Command>
+                <CommandInput placeholder="Search categories..." />
+                <CommandList>
+                  <CommandEmpty>{t("noCategoriesFound")}</CommandEmpty>
+                  {filteredCategories.map((cat) => (
+                    <CommandItem
+                      key={cat.id}
+                      value={cat.name}
+                      onSelect={() => {
+                        setSelectedCategory(cat);
+                        setOpenCategory(false);
+                      }}
+                    >
+                      {cat.name}
+                    </CommandItem>
+                  ))}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
+          <Button className="w-full" onClick={submitApplication} disabled={!selectedAthlete || !selectedCategory}>
+            {t("submitApplication")}
+          </Button>
+        </div>
+
+        <div className="flex flex-1 flex-col space-y-4">
+          <Button onClick={approveAll}>{t("approveAllApplications")}</Button>
+        </div>
       </div>
+
+      <ApplicationsReview tournamentId={tournamentId} applications={submitted} onChanged={fetchSubmitted} />
 
       <Dialog open={athleteDialogOpen} onOpenChange={setAthleteDialogOpen}>
         <DialogContent className="max-w-lg">

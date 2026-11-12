@@ -10,6 +10,7 @@ from src.routers.brackets import regenerate_matches_endpoint
 from src.schemas import (
     ApplicationCreate,
     ApplicationResponse,
+    ApplicationReview,
     BracketMatchesFull,
     BracketResponse,
     PaginatedTournamentResponse,
@@ -23,10 +24,12 @@ from src.schemas import (
 from src.services.import_competitors import import_competitors_from_cbr
 from src.services.tournaments import approve_all_applications as approve_all_applications_service
 from src.services.tournaments import approve_application as approve_application_service
+from src.services.tournaments import clear_bootstrap_lock as clear_bootstrap_lock_service
 from src.services.tournaments import create_tournament as create_tournament_service
 from src.services.tournaments import delete_tournament as delete_tournament_service
 from src.services.tournaments import generate_brackets_export_file as generate_brackets_export_file_service
 from src.services.tournaments import get_applications as get_applications_service
+from src.services.tournaments import review_application as review_application_service
 from src.services.tournaments import get_matches_for_tournament_full as get_matches_for_tournament_full_service
 from src.services.tournaments import get_participant_count_per_coach as get_participant_count_per_coach_service
 from src.services.tournaments import get_tournament as get_tournament_service
@@ -262,6 +265,30 @@ async def add_participant_from_application(
     return {"status": "ok"}
 
 
+@router.post("/{tournament_id}/applications/{application_id}/review")
+async def review_application(
+    tournament_id: int,
+    application_id: int,
+    data: ApplicationReview,
+    admin: dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    bracket_id = await review_application_service(
+        db, tournament_id, application_id, data.action, data.comment or None, actor=str(admin.get("sub"))
+    )
+    if bracket_id:
+        await regenerate_matches_endpoint(bracket_id, db)
+    return {"status": "ok"}
+
+
+@router.delete(
+    "/{tournament_id}/bootstrap-lock", response_model=TournamentResponse, dependencies=[Depends(require_admin)]
+)
+async def clear_bootstrap_lock(tournament_id: int, db: AsyncSession = Depends(get_db)) -> TournamentResponse:
+    """Reopen coach registration after an accidental Tatami bootstrap."""
+    return TournamentResponse.model_validate(await clear_bootstrap_lock_service(db, tournament_id))
+
+
 @router.post("/{tournament_id}/applications/approve-all")
 async def approve_all_applications(
     tournament_id: int,
@@ -278,12 +305,13 @@ async def approve_all_applications(
     return {"status": "ok", "approved": approved_count}
 
 
-@router.delete("/participants/{participant_id}", dependencies=[Depends(require_admin)])
+@router.delete("/participants/{participant_id}")
 async def remove_competitor(
     participant_id: int,
+    admin: dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    bracket_id = await remove_competitor_service(db, participant_id)
+    bracket_id = await remove_competitor_service(db, participant_id, actor=str(admin.get("sub")))
     if bracket_id:
         await regenerate_matches_endpoint(bracket_id, db)
     return {"status": "ok"}

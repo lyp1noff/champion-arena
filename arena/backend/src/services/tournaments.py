@@ -1,8 +1,15 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import UTC, datetime
 
-from champion_domain import ApplicationStatus, TOURNAMENT_STATUS_TRANSITIONS, TournamentStatus, admin_can_transition
+from champion_domain import (
+    ApplicationStatus,
+    BracketStatus,
+    TOURNAMENT_STATUS_TRANSITIONS,
+    TournamentStatus,
+    admin_can_transition,
+)
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import asc, delete, desc, distinct, func, select
@@ -279,6 +286,10 @@ async def get_matches_for_tournament_raw(db: AsyncSession, tournament_id: int) -
 
 async def get_tournament_bootstrap_snapshot(db: AsyncSession, tournament_id: int) -> TournamentBootstrapSnapshot:
     tournament = await get_tournament(db, tournament_id)
+    # Only Tatami reads the snapshot: from now on coaches can no longer change applications.
+    tournament.bootstrapped_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(tournament)
     brackets = await get_tournament_brackets(db, tournament_id, sorted_brackets=True)
     bracket_matches = await get_matches_for_tournament_full(db, tournament_id)
     timetable_entries = await list_timetable_entries(db, tournament_id)
@@ -372,8 +383,10 @@ async def get_applications(db: AsyncSession, tournament_id: int) -> list[Applica
         .options(
             selectinload(Application.athlete).selectinload(Athlete.coach_links).joinedload(AthleteCoachLink.coach),
             selectinload(Application.category),
+            selectinload(Application.events),
         )
         .where(Application.tournament_id == tournament_id)
+        .order_by(Application.id)
     )
     return list(result.scalars().all())
 
@@ -472,6 +485,7 @@ async def approve_application(db: AsyncSession, tournament_id: int, application_
         to_status=ApplicationStatus.APPROVED.value,
     )
     app.status = ApplicationStatus.APPROVED.value
+    app.review_comment = None
 
     try:
         await db.commit()
@@ -553,7 +567,7 @@ async def approve_all_applications(db: AsyncSession, tournament_id: int, actor: 
         raise HTTPException(status_code=500, detail="An error occurred while approving applications")
 
 
-async def remove_competitor(db: AsyncSession, participant_id: int) -> int | None:
+async def remove_competitor(db: AsyncSession, participant_id: int, actor: str) -> int | None:
     result = await db.execute(
         select(BracketParticipant)
         .options(selectinload(BracketParticipant.bracket))
@@ -564,30 +578,124 @@ async def remove_competitor(db: AsyncSession, participant_id: int) -> int | None
     if not participant:
         raise HTTPException(status_code=404, detail="Participant not found")
 
+    bracket = participant.bracket
     bracket_id = participant.bracket_id
-    athlete_id = participant.athlete_id
-    tournament_id = participant.bracket.tournament_id if participant.bracket else None
-    category_id = participant.bracket.category_id if participant.bracket else None
 
     try:
         await db.delete(participant)
-        await reorder_seeds_and_get_next(db, participant.bracket_id)
+        await reorder_seeds_and_get_next(db, bracket_id)
 
-        if tournament_id and category_id and athlete_id:
-            apps = await db.execute(
+        # The athlete drops out of this category only: reject the matching
+        # application (kept for history) instead of deleting every application
+        # of the athlete in the tournament.
+        if bracket is not None and participant.athlete_id is not None:
+            app = await db.scalar(
                 select(Application).where(
-                    Application.tournament_id == tournament_id,
-                    Application.athlete_id == athlete_id,
+                    Application.tournament_id == bracket.tournament_id,
+                    Application.category_id == bracket.category_id,
+                    Application.athlete_id == participant.athlete_id,
+                    Application.status == ApplicationStatus.APPROVED.value,
                 )
             )
-            for app in apps.scalars().all():
-                await db.delete(app)
+            if app is not None:
+                add_event(
+                    db,
+                    app.id,
+                    actor=actor,
+                    action="removed",
+                    from_status=app.status,
+                    to_status=ApplicationStatus.REJECTED.value,
+                    comment="Removed from the bracket",
+                )
+                app.status = ApplicationStatus.REJECTED.value
 
         await db.commit()
         return bracket_id
     except Exception:
         await db.rollback()
         raise HTTPException(status_code=500, detail="An error occurred while removing the competitor")
+
+
+# action -> (statuses it applies to, target status)
+_REVIEW_ACTIONS: dict[str, tuple[frozenset[ApplicationStatus], ApplicationStatus]] = {
+    "return": (frozenset({ApplicationStatus.PENDING}), ApplicationStatus.RETURNED),
+    "reject": (
+        frozenset({ApplicationStatus.PENDING, ApplicationStatus.RETURNED, ApplicationStatus.APPROVED}),
+        ApplicationStatus.REJECTED,
+    ),
+    "unapprove": (frozenset({ApplicationStatus.APPROVED}), ApplicationStatus.PENDING),
+    "reopen": (frozenset({ApplicationStatus.REJECTED}), ApplicationStatus.PENDING),
+}
+_REVIEW_EVENT_NAMES = {"return": "returned", "reject": "rejected", "unapprove": "unapproved", "reopen": "reopened"}
+
+
+async def _remove_from_bracket(db: AsyncSession, app: Application) -> int | None:
+    """Drop the athlete of an approved application from its bracket. Returns the bracket to regenerate."""
+    bracket = await db.scalar(
+        select(Bracket).where(Bracket.tournament_id == app.tournament_id, Bracket.category_id == app.category_id)
+    )
+    if bracket is None:
+        return None
+    if bracket.status != BracketStatus.PENDING.value:
+        raise HTTPException(status_code=409, detail="The bracket has already started")
+    participant = await db.scalar(
+        select(BracketParticipant).where(
+            BracketParticipant.bracket_id == bracket.id, BracketParticipant.athlete_id == app.athlete_id
+        )
+    )
+    if participant is None:
+        return None
+    await db.delete(participant)
+    await db.flush()
+    await reorder_seeds_and_get_next(db, bracket.id)
+    return bracket.id
+
+
+async def review_application(
+    db: AsyncSession,
+    tournament_id: int,
+    application_id: int,
+    action: str,
+    comment: str | None,
+    actor: str,
+) -> int | None:
+    """Admin review step other than approve. Returns a bracket id to regenerate, if any."""
+    app = await db.get(Application, application_id)
+    if not app or app.tournament_id != tournament_id:
+        raise HTTPException(status_code=404, detail="Application not found")
+    allowed_from, target = _REVIEW_ACTIONS[action]
+    current = ApplicationStatus(app.status)
+    if current not in allowed_from or not admin_can_transition(current, target):
+        raise HTTPException(status_code=409, detail=f"Cannot {action} an application in status {app.status}")
+    if action == "return" and not comment:
+        raise HTTPException(status_code=422, detail="Tell the coach what to change")
+
+    bracket_id = await _remove_from_bracket(db, app) if current == ApplicationStatus.APPROVED else None
+
+    add_event(
+        db,
+        app.id,
+        actor=actor,
+        action=_REVIEW_EVENT_NAMES[action],
+        from_status=app.status,
+        to_status=target.value,
+        comment=comment,
+    )
+    app.status = target.value
+    if action == "reopen":
+        app.review_comment = None
+    elif comment:
+        app.review_comment = comment
+    await db.commit()
+    return bracket_id
+
+
+async def clear_bootstrap_lock(db: AsyncSession, tournament_id: int) -> Tournament:
+    tournament = await get_tournament(db, tournament_id)
+    tournament.bootstrapped_at = None
+    await db.commit()
+    await db.refresh(tournament)
+    return tournament
 
 
 async def list_timetable_entries(db: AsyncSession, tournament_id: int) -> list[TimetableEntry]:

@@ -176,6 +176,7 @@ class TournamentCreate(TournamentBase):
 class TournamentResponse(TournamentBase):
     id: int
     status: TournamentStatus
+    bootstrapped_at: Optional[datetime] = None
 
 
 class PaginatedTournamentResponse(OrmResponseModel):
@@ -202,8 +203,22 @@ class ApplicationResponse(OrmResponseModel):
     category_id: int
     status: ApplicationStatus
     comment: Optional[str] = None
+    review_comment: Optional[str] = None
+    # Coach who submitted it from the cabinet; None when entered by the admin.
+    coach_id: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
     athlete: AthleteResponse
     category: CategoryResponse
+    events: list["ApplicationEventResponse"] = Field(default_factory=list)
+
+
+ReviewAction = Literal["return", "reject", "unapprove", "reopen"]
+
+
+class ApplicationReview(BaseModel):
+    action: ReviewAction
+    comment: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = None
 
 
 class ApplicationCreate(BaseModel):
@@ -625,3 +640,6 @@ class CoachApplicationCreate(BaseModel):
 class CoachApplicationUpdate(BaseModel):
     category_id: int
     comment: Optional[CoachComment] = None
+
+
+ApplicationResponse.model_rebuild()

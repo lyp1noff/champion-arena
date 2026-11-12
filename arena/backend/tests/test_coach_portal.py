@@ -263,3 +263,163 @@ async def test_approve_all_marks_athletes_already_in_bracket(
         .execution_options(populate_existing=True)
     )
     assert status == "approved"
+
+
+# --- Admin review (phase 3) ---
+
+
+async def _submit(client: AsyncClient, setup: dict, athlete_id: int, category: str = "kumite") -> int:
+    response = await client.post(
+        f"/coach/tournaments/{setup['open']}/applications",
+        json={"athlete_id": athlete_id, "category_id": setup[category]},
+        headers=auth("kich"),
+    )
+    assert response.status_code == 200, response.text
+    return int(response.json()["id"])
+
+
+async def _review(client: AsyncClient, setup: dict, app_id: int, action: str, comment: str | None = None) -> int:
+    response = await client.post(
+        f"/tournaments/{setup['open']}/applications/{app_id}/review",
+        json={"action": action, "comment": comment},
+        headers=ADMIN,
+    )
+    return response.status_code
+
+
+async def _admin_app(client: AsyncClient, setup: dict, app_id: int) -> dict:
+    apps = (await client.get(f"/tournaments/{setup['open']}/applications", headers=ADMIN)).json()
+    return next(app for app in apps if app["id"] == app_id)
+
+
+async def _in_bracket(db: AsyncSession, setup: dict, athlete_id: int, category: str = "kumite") -> bool:
+    found = await db.scalar(
+        select(BracketParticipant.id)
+        .join(Bracket, Bracket.id == BracketParticipant.bracket_id)
+        .where(
+            Bracket.tournament_id == setup["open"],
+            Bracket.category_id == setup[category],
+            BracketParticipant.athlete_id == athlete_id,
+        )
+    )
+    return found is not None
+
+
+@pytest.mark.asyncio
+async def test_return_for_changes_round_trip(anon_client: AsyncClient, setup: dict) -> None:
+    athlete = await _create_athlete(anon_client)
+    app_id = await _submit(anon_client, setup, athlete["id"])
+
+    assert await _review(anon_client, setup, app_id, "return") == 422  # the coach must be told what to fix
+    assert await _review(anon_client, setup, app_id, "return", "не та категорія") == 200
+
+    mine = (await anon_client.get(f"/coach/tournaments/{setup['open']}/applications", headers=auth("kich"))).json()
+    assert mine[0]["status"] == "returned"
+    assert mine[0]["review_comment"] == "не та категорія"
+
+    fixed = await anon_client.put(
+        f"/coach/applications/{app_id}", json={"category_id": setup["kata"]}, headers=auth("kich")
+    )
+    assert fixed.json()["status"] == "pending"
+
+    approved = await anon_client.post(f"/tournaments/{setup['open']}/applications/{app_id}/approve", headers=ADMIN)
+    assert approved.status_code == 200
+    app = await _admin_app(anon_client, setup, app_id)
+    assert app["review_comment"] is None
+    assert app["coach_id"] == setup["coach"]
+    assert [e["action"] for e in app["events"]] == ["submitted", "returned", "resubmitted", "approved"]
+
+
+@pytest.mark.asyncio
+async def test_unapprove_reject_reopen(anon_client: AsyncClient, setup: dict, db_session: AsyncSession) -> None:
+    athlete = await _create_athlete(anon_client)
+    app_id = await _submit(anon_client, setup, athlete["id"])
+
+    assert await _review(anon_client, setup, app_id, "unapprove") == 409
+    assert await _review(anon_client, setup, app_id, "reopen") == 409
+    await anon_client.post(f"/tournaments/{setup['open']}/applications/{app_id}/approve", headers=ADMIN)
+    assert await _in_bracket(db_session, setup, athlete["id"])
+    assert await _review(anon_client, setup, app_id, "return", "x") == 409  # only from pending
+
+    assert await _review(anon_client, setup, app_id, "unapprove") == 200
+    assert not await _in_bracket(db_session, setup, athlete["id"])
+    assert (await _admin_app(anon_client, setup, app_id))["status"] == "pending"
+
+    await anon_client.post(f"/tournaments/{setup['open']}/applications/{app_id}/approve", headers=ADMIN)
+    assert await _review(anon_client, setup, app_id, "reject", "не приїде") == 200
+    assert not await _in_bracket(db_session, setup, athlete["id"])
+
+    assert await _review(anon_client, setup, app_id, "reopen") == 200
+    app = await _admin_app(anon_client, setup, app_id)
+    assert app["status"] == "pending"
+    assert app["review_comment"] is None
+    assert [e["action"] for e in app["events"]] == [
+        "submitted",
+        "approved",
+        "unapproved",
+        "approved",
+        "rejected",
+        "reopened",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_started_bracket_cannot_be_unapproved(
+    anon_client: AsyncClient, setup: dict, db_session: AsyncSession
+) -> None:
+    athlete = await _create_athlete(anon_client)
+    app_id = await _submit(anon_client, setup, athlete["id"])
+    await anon_client.post(f"/tournaments/{setup['open']}/applications/{app_id}/approve", headers=ADMIN)
+    bracket = await db_session.scalar(select(Bracket).where(Bracket.category_id == setup["kumite"]))
+    assert bracket is not None
+    bracket.status = "started"
+    await db_session.commit()
+
+    assert await _review(anon_client, setup, app_id, "unapprove") == 409
+    assert (await _admin_app(anon_client, setup, app_id))["status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_removing_participant_rejects_only_that_category(
+    anon_client: AsyncClient, setup: dict, db_session: AsyncSession
+) -> None:
+    athlete = await _create_athlete(anon_client)
+    kumite_id = await _submit(anon_client, setup, athlete["id"], "kumite")
+    kata_id = await _submit(anon_client, setup, athlete["id"], "kata")
+    await anon_client.post(f"/tournaments/{setup['open']}/applications/approve-all", headers=ADMIN)
+
+    participant_id = await db_session.scalar(
+        select(BracketParticipant.id)
+        .join(Bracket, Bracket.id == BracketParticipant.bracket_id)
+        .where(Bracket.category_id == setup["kumite"], BracketParticipant.athlete_id == athlete["id"])
+    )
+    removed = await anon_client.delete(f"/tournaments/participants/{participant_id}", headers=ADMIN)
+    assert removed.status_code == 200, removed.text
+
+    kumite = await _admin_app(anon_client, setup, kumite_id)
+    assert kumite["status"] == "rejected"
+    assert kumite["events"][-1]["action"] == "removed"
+    assert (await _admin_app(anon_client, setup, kata_id))["status"] == "approved"
+    assert await _in_bracket(db_session, setup, athlete["id"], "kata")
+
+
+@pytest.mark.asyncio
+async def test_bootstrap_closes_coach_registration(anon_client: AsyncClient, setup: dict) -> None:
+    athlete = await _create_athlete(anon_client)
+    snapshot = await anon_client.get(f"/tournaments/{setup['open']}/bootstrap-snapshot", headers=ADMIN)
+    assert snapshot.status_code == 200, snapshot.text
+    assert snapshot.json()["tournament"]["bootstrapped_at"] is not None
+
+    tournaments = {t["id"]: t for t in (await anon_client.get("/coach/tournaments", headers=auth("kich"))).json()}
+    assert tournaments[setup["open"]]["registration_open"] is False
+    blocked = await anon_client.post(
+        f"/coach/tournaments/{setup['open']}/applications",
+        json={"athlete_id": athlete["id"], "category_id": setup["kumite"]},
+        headers=auth("kich"),
+    )
+    assert blocked.status_code == 409
+
+    unlocked = await anon_client.delete(f"/tournaments/{setup['open']}/bootstrap-lock", headers=ADMIN)
+    assert unlocked.status_code == 200
+    assert unlocked.json()["bootstrapped_at"] is None
+    await _submit(anon_client, setup, athlete["id"])

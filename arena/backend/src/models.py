@@ -170,6 +170,9 @@ class Tournament(Base, TimestampMixin):
     registration_start_date: Mapped[Optional[date]] = mapped_column(nullable=True)
     registration_end_date: Mapped[Optional[date]] = mapped_column(nullable=True)
     image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Set when Tatami takes the bootstrap snapshot: coach registration closes so
+    # Arena and the offline node do not drift apart. Cleared by the admin to reopen.
+    bootstrapped_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     brackets: Mapped[list["Bracket"]] = relationship(back_populates="tournament", cascade="all, delete-orphan")
     timetable_entries: Mapped[list["TimetableEntry"]] = relationship(
