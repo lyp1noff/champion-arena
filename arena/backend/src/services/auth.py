@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from jose import jwt
 from passlib.context import CryptContext
 from sqlalchemy import delete, func
@@ -16,12 +17,18 @@ from src.models import User
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 
-def hash_password(password: str) -> Any:
-    return pwd_context.hash(password)
+def hash_password(password: str) -> str:
+    return str(pwd_context.hash(password))
 
 
-def verify_password(plain: str, hashed: str) -> Any:
-    return pwd_context.verify(plain, hashed)
+def verify_password(plain: str, hashed: str) -> bool:
+    if not hashed:
+        # Account without a password yet (pending invite).
+        return False
+    try:
+        return bool(pwd_context.verify(plain, hashed))
+    except ValueError:
+        return False
 
 
 def create_token(username: str, role: str, expires_in: int) -> Any:
@@ -33,20 +40,52 @@ def create_token(username: str, role: str, expires_in: int) -> Any:
     )
 
 
-def create_refresh_token(username: str, expires_in: int) -> Any:
+def create_refresh_token(username: str, expires_in: int, version: int = 0) -> Any:
     expire = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
     return jwt.encode(
-        {"sub": username, "type": "refresh", "exp": expire},
+        {"sub": username, "type": "refresh", "ver": version, "exp": expire},
         JWT_SECRET,
         algorithm="HS256",
     )
 
 
+MAX_FAILED_LOGINS = 10
+LOGIN_LOCKOUT = timedelta(minutes=15)
+
+
 async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
-    result = await db.execute(select(User).where(User.username == username))
+    """Return the user for valid credentials, None otherwise.
+
+    Raises 429 while the account is locked after repeated failures and 403 for a
+    deactivated account (only revealed after a correct password).
+    """
+    result = await db.execute(
+        select(User).where(func.lower(User.username) == username.strip().lower()).order_by(User.id).limit(1)
+    )
     user = result.scalar_one_or_none()
-    if not user or not verify_password(password, user.password_hash):
+    if user is None:
         return None
+
+    now = datetime.now(timezone.utc)
+    if user.locked_until is not None and user.locked_until > now:
+        raise HTTPException(status_code=429, detail="Too many failed login attempts, try again later")
+
+    if not verify_password(password, user.password_hash):
+        user.failed_login_count += 1
+        if user.failed_login_count >= MAX_FAILED_LOGINS:
+            user.failed_login_count = 0
+            user.locked_until = now + LOGIN_LOCKOUT
+            logger.warning("Login locked for user %s after repeated failures", user.username)
+        await db.commit()
+        return None
+
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is disabled")
+
+    if user.failed_login_count or user.locked_until:
+        user.failed_login_count = 0
+        user.locked_until = None
+        await db.commit()
     return user
 
 

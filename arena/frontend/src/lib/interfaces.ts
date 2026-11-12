@@ -107,11 +107,39 @@ export type Bracket = {
 };
 export type BracketUpdate = Partial<Bracket>;
 
+export interface CoachAccount {
+  user_id: number;
+  username: string;
+  is_active: boolean;
+  password_set: boolean;
+  /** Expiry of the currently valid invite/reset link, if any. */
+  link_expires_at: string | null;
+}
+
 export interface Coach {
   id: number;
   first_name: string;
   last_name: string;
   athlete_count: number;
+  account?: CoachAccount | null;
+}
+
+export interface PasswordLink {
+  account: CoachAccount;
+  token: string;
+  expires_at: string;
+}
+
+export interface CurrentUser {
+  username: string;
+  role: "admin" | "coach" | string;
+  coach_id: number | null;
+}
+
+export interface PasswordTokenInfo {
+  username: string;
+  purpose: "invite" | "reset";
+  expires_at: string;
 }
 
 export type CoachInput = Pick<Coach, "first_name" | "last_name">;

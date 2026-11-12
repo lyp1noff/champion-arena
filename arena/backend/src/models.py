@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from typing import Optional
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -33,7 +34,13 @@ class Gender(enum.Enum):
 
 class UserRole(enum.Enum):
     ADMIN = "admin"
-    USER = "user"
+    USER = "user"  # legacy, unused
+    COACH = "coach"
+
+
+class PasswordTokenPurpose(enum.Enum):
+    INVITE = "invite"
+    RESET = "reset"
 
 
 class BracketType(enum.Enum):
@@ -63,6 +70,35 @@ class User(Base, TimestampMixin):
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default=UserRole.ADMIN.value)
+    # Empty password_hash means "no password yet": the account can only be
+    # activated through an invite link.
+    coach_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("coaches.id", ondelete="RESTRICT"), unique=True, nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Bumped to invalidate all refresh tokens (password change, deactivation).
+    token_version: Mapped[int] = mapped_column(default=0, server_default="0")
+    failed_login_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    coach: Mapped[Optional["Coach"]] = relationship()
+
+
+class PasswordToken(Base):
+    """One-time invite / password reset link. Only the SHA-256 of the token is stored."""
+
+    __tablename__ = "password_tokens"
+    __table_args__ = (CheckConstraint("purpose IN ('invite', 'reset')", name="ck_password_tokens_purpose"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    purpose: Mapped[str] = mapped_column(String(20))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+
+    user: Mapped["User"] = relationship()
 
 
 class Athlete(Base, TimestampMixin):

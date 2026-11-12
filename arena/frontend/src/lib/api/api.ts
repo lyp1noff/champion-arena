@@ -1,5 +1,5 @@
 import { BACKEND_URL } from "@/lib/config";
-import { Coach, CoachInput } from "@/lib/interfaces";
+import { Coach, CoachAccount, CoachInput, PasswordLink } from "@/lib/interfaces";
 import { isClient } from "@/lib/utils";
 
 export async function fetchWithRefresh(input: RequestInfo, init?: RequestInit): Promise<Response> {
@@ -67,6 +67,32 @@ export async function updateCoach(id: number, data: CoachInput): Promise<Coach> 
 export async function deleteCoach(id: number): Promise<void> {
   const res = await fetchWithRefresh(`${BACKEND_URL}/coaches/${id}`, { method: "DELETE" });
   if (!res.ok) throw await apiError(res, "Failed to delete coach");
+}
+
+export async function createCoachAccount(coachId: number, username: string): Promise<PasswordLink> {
+  const res = await fetchWithRefresh(`${BACKEND_URL}/coaches/${coachId}/account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+  if (!res.ok) throw await apiError(res, "Failed to create account");
+  return res.json();
+}
+
+export async function createCoachAccountLink(coachId: number): Promise<PasswordLink> {
+  const res = await fetchWithRefresh(`${BACKEND_URL}/coaches/${coachId}/account/link`, { method: "POST" });
+  if (!res.ok) throw await apiError(res, "Failed to create link");
+  return res.json();
+}
+
+export async function setCoachAccountActive(coachId: number, isActive: boolean): Promise<CoachAccount> {
+  const res = await fetchWithRefresh(`${BACKEND_URL}/coaches/${coachId}/account`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_active: isActive }),
+  });
+  if (!res.ok) throw await apiError(res, "Failed to update account");
+  return res.json();
 }
 
 export async function uploadImage(file: File, path: string): Promise<string | null> {

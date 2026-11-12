@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import AliasPath, BaseModel, ConfigDict, Field, StringConstraints, computed_field
+from pydantic import AliasPath, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, computed_field
 
 from champion_domain import ApplicationStatus, BracketStatus, MatchStatus, TournamentStatus
 from src.models import BracketType
@@ -11,6 +11,56 @@ from src.models import BracketType
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+
+Username = Annotated[
+    str,
+    BeforeValidator(lambda value: value.strip().lower() if isinstance(value, str) else value),
+    StringConstraints(pattern=r"^[a-z0-9._-]{3,50}$"),
+]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class MeResponse(BaseModel):
+    username: str
+    role: str
+    coach_id: Optional[int] = None
+
+
+class TokenRequest(BaseModel):
+    token: Annotated[str, StringConstraints(min_length=16, max_length=200)]
+
+
+class SetPasswordRequest(TokenRequest):
+    password: Password
+
+
+class PasswordTokenInfo(BaseModel):
+    username: str
+    purpose: str
+    expires_at: datetime
+
+
+class CoachAccountResponse(BaseModel):
+    user_id: int
+    username: str
+    is_active: bool
+    password_set: bool
+    link_expires_at: Optional[datetime] = None
+
+
+class CoachAccountCreate(BaseModel):
+    username: Username
+
+
+class CoachAccountUpdate(BaseModel):
+    is_active: bool
+
+
+class PasswordLinkResponse(BaseModel):
+    account: CoachAccountResponse
+    token: str
+    expires_at: datetime
 
 
 class TokenResponse(BaseModel):
@@ -91,6 +141,7 @@ class CoachUpdate(CoachBase):
 class CoachResponse(CoachBase):
     id: int
     athlete_count: int = 0
+    account: Optional[CoachAccountResponse] = None
 
 
 class CategoryBase(OrmResponseModel):

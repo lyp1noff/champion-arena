@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { login } from "@/lib/api/auth";
+import { getCurrentUser, login } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 
 export function LoginForm({ className }: { className?: string }) {
@@ -29,10 +29,11 @@ export function LoginForm({ className }: { className?: string }) {
     try {
       await login({ username: email, password });
       toast.success("Login Success");
-      router.push("/admin");
+      const user = await getCurrentUser();
+      router.push(user?.role === "admin" ? "/admin" : "/coach");
       router.refresh();
-    } catch {
-      toast.error("Login failed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Login failed");
     } finally {
       setLoading(false);
     }

@@ -15,8 +15,9 @@ interface HeaderProps {
 export function Header({ user }: HeaderProps) {
   const t = useTranslations("Header");
   const isLoggedIn = !!user;
-  const buttonLabel = isLoggedIn ? t(user?.role || "admin") : t("login");
-  const buttonHref = isLoggedIn ? "/admin" : "/login";
+  const isCoach = user?.role === "coach";
+  const buttonLabel = isLoggedIn ? t(isCoach ? "coach" : "admin") : t("login");
+  const buttonHref = isLoggedIn ? (isCoach ? "/coach" : "/admin") : "/login";
 
   return (
     <header className="h-16 w-full border-b bg-black">

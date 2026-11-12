@@ -1,7 +1,8 @@
 {
   "Header": {
     "login": "Login",
-    "admin": "Admin"
+    "admin": "Admin",
+    "coach": "Coach"
   },
   "Footer": {
     "rights": "All rights reserved."
@@ -89,7 +90,36 @@
     "deleted": "Coach deleted",
     "loadError": "Failed to load coaches",
     "saveError": "Failed to save coach",
-    "deleteError": "Failed to delete coach"
+    "deleteError": "Failed to delete coach",
+    "account": {
+      "column": "Access",
+      "none": "No access",
+      "statusActive": "Active",
+      "statusDisabled": "Disabled",
+      "statusInvited": "Invited until {date}",
+      "statusInviteExpired": "Invite expired",
+      "create": "Create access",
+      "createTitle": "Coach access",
+      "createDescription": "Create a login for {name}. You will get a link the coach uses to set their own password.",
+      "username": "Username",
+      "usernameHint": "Latin letters, digits, dot, hyphen or underscore, 3–50 characters.",
+      "createSubmit": "Create",
+      "inviteLink": "New invite link",
+      "resetLink": "Password reset link",
+      "disable": "Disable access",
+      "enable": "Enable access",
+      "disabled": "Access disabled",
+      "enabled": "Access enabled",
+      "deleteBlocked": "Remove the coach's access first",
+      "linkTitle": "Link for the coach",
+      "linkDescription": "{name} (username {username}). The link is valid until {date} and works once.",
+      "linkOnce": "The link is shown only now. Send it to the coach, e.g. via Viber or Telegram. Previous links no longer work.",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "copyError": "Could not copy, select the link manually",
+      "close": "Close",
+      "saveError": "Could not update access"
+    }
   },
   "AdminTournaments": {
     "create": "Create New Tournament",
@@ -171,5 +201,25 @@
     "prevPage": "Go to previous page",
     "nextPage": "Go to next page",
     "lastPage": "Go to last page"
+  },
+  "Coach": {
+    "title": "Welcome, {username}",
+    "comingSoon": "The coach cabinet for submitting applications is coming soon.",
+    "logout": "Log out",
+    "logoutError": "Logout failed"
+  },
+  "SetPassword": {
+    "inviteTitle": "Create password",
+    "resetTitle": "New password",
+    "checking": "Checking the link...",
+    "description": "Account: {username}. The password must be at least 8 characters.",
+    "invalid": "This link is invalid or has expired. Ask the administrator for a new one.",
+    "password": "New password",
+    "confirm": "Repeat password",
+    "submit": "Save password",
+    "tooShort": "Password must be at least {min} characters",
+    "mismatch": "Passwords do not match",
+    "success": "Password saved. You can log in now.",
+    "error": "Could not save the password. The link may already have been used."
   }
 }
