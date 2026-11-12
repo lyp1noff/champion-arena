@@ -512,3 +512,116 @@ class WsSubscribe(BaseModel):
 
     type: Literal["subscribe"]
     bracket_ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+# --- Coach cabinet ---------------------------------------------------------
+
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+CoachComment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+Gender = Literal["male", "female"]
+
+
+class CoachAthleteInput(BaseModel):
+    last_name: PersonName
+    first_name: PersonName
+    gender: Gender
+    birth_date: date
+
+
+class CoachAthleteCreate(CoachAthleteInput):
+    # Create even though similar athletes exist (the coach has seen them).
+    force: bool = False
+
+
+class CoachAthleteResponse(OrmResponseModel):
+    id: int
+    last_name: str
+    first_name: str
+    gender: str
+    birth_date: Optional[date] = None
+    coaches_last_name: list[str] = Field(default_factory=list)
+
+
+class ClubAthleteResponse(BaseModel):
+    """What a coach may see about any athlete of the club: no full birth date."""
+
+    id: int
+    last_name: str
+    first_name: str
+    birth_year: Optional[int] = None
+    coaches_last_name: list[str] = Field(default_factory=list)
+    is_mine: bool = False
+
+
+class SimilarAthletesConflict(BaseModel):
+    detail: str
+    candidates: list[ClubAthleteResponse]
+
+
+class CoachTournamentResponse(BaseModel):
+    id: int
+    name: str
+    location: str
+    start_date: date
+    end_date: date
+    registration_start_date: Optional[date] = None
+    registration_end_date: Optional[date] = None
+    status: TournamentStatus
+    registration_open: bool
+    my_applications: int = 0
+
+
+class CoachCategoryResponse(BaseModel):
+    id: int
+    name: str
+    min_age: int
+    max_age: int
+    gender: str
+
+
+class ApplicationEventResponse(OrmResponseModel):
+    actor: str
+    action: str
+    from_status: Optional[str] = None
+    to_status: str
+    comment: Optional[str] = None
+    created_at: datetime
+
+
+class CoachApplicationAthlete(OrmResponseModel):
+    id: int
+    last_name: str
+    first_name: str
+    gender: str
+    birth_date: Optional[date] = None
+
+
+class CoachApplicationCategory(OrmResponseModel):
+    id: int
+    name: str
+
+
+class CoachApplicationResponse(OrmResponseModel):
+    id: int
+    tournament_id: int
+    status: ApplicationStatus
+    comment: Optional[str] = None
+    review_comment: Optional[str] = None
+    athlete: CoachApplicationAthlete
+    category: CoachApplicationCategory
+    created_at: datetime
+    updated_at: datetime
+    events: list[ApplicationEventResponse] = Field(default_factory=list)
+    # False for admin-entered applications of the coach's athletes: read-only.
+    is_mine: bool = True
+
+
+class CoachApplicationCreate(BaseModel):
+    athlete_id: int
+    category_id: int
+    comment: Optional[CoachComment] = None
+
+
+class CoachApplicationUpdate(BaseModel):
+    category_id: int
+    comment: Optional[CoachComment] = None

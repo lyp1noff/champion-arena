@@ -1,7 +1,16 @@
 import unittest
 from dataclasses import dataclass
 
-from champion_domain import bump_bracket_version, final_loser_id, match_loser_id
+from champion_domain import (
+    ApplicationStatus,
+    admin_can_transition,
+    bump_bracket_version,
+    coach_can_edit,
+    coach_can_resubmit,
+    coach_can_withdraw,
+    final_loser_id,
+    match_loser_id,
+)
 
 
 @dataclass
@@ -38,3 +47,22 @@ class PolicyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApplicationPolicyTests(unittest.TestCase):
+    def test_coach_actions(self) -> None:
+        self.assertTrue(coach_can_edit(ApplicationStatus.PENDING))
+        self.assertTrue(coach_can_edit(ApplicationStatus.RETURNED))
+        for status in (ApplicationStatus.APPROVED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN):
+            self.assertFalse(coach_can_edit(status))
+            self.assertFalse(coach_can_withdraw(status))
+        self.assertTrue(coach_can_resubmit(ApplicationStatus.WITHDRAWN))
+        self.assertTrue(coach_can_resubmit(ApplicationStatus.RETURNED))
+        self.assertFalse(coach_can_resubmit(ApplicationStatus.REJECTED))
+        self.assertFalse(coach_can_resubmit(ApplicationStatus.PENDING))
+
+    def test_admin_transitions(self) -> None:
+        self.assertTrue(admin_can_transition(ApplicationStatus.PENDING, ApplicationStatus.RETURNED))
+        self.assertTrue(admin_can_transition(ApplicationStatus.APPROVED, ApplicationStatus.PENDING))
+        self.assertFalse(admin_can_transition(ApplicationStatus.RETURNED, ApplicationStatus.APPROVED))
+        self.assertFalse(admin_can_transition(ApplicationStatus.REJECTED, ApplicationStatus.PENDING))

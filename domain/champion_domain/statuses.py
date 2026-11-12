@@ -11,7 +11,9 @@ class TournamentStatus(StrEnum):
 class ApplicationStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
-    REJECTED = "rejected"
+    RETURNED = "returned"  # sent back to the coach for changes
+    REJECTED = "rejected"  # final
+    WITHDRAWN = "withdrawn"  # withdrawn by the coach; can be resubmitted
 
 
 class BracketStatus(StrEnum):

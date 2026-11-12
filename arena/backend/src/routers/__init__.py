@@ -3,6 +3,7 @@ from . import (
     auth,
     brackets,
     categories,
+    coach,
     coaches,
     matches,
     sync,
@@ -13,6 +14,7 @@ from . import (
 
 routers = [
     coaches.router,
+    coach.router,
     athletes.router,
     tournaments.router,
     categories.router,

@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Response, UploadFile
@@ -239,39 +239,38 @@ async def get_applications(
     return [ApplicationResponse.model_validate(app) for app in applications]
 
 
-@router.post("/{tournament_id}/applications", dependencies=[Depends(require_admin)])
+@router.post("/{tournament_id}/applications")
 async def submit_application(
     tournament_id: int,
     data: ApplicationCreate,
+    admin: dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    await submit_application_service(db, tournament_id, data)
+    await submit_application_service(db, tournament_id, data, actor=str(admin.get("sub")))
     return {"status": "ok"}
 
 
-@router.post(
-    "/{tournament_id}/applications/{application_id}/approve",
-    dependencies=[Depends(require_admin)],
-)
+@router.post("/{tournament_id}/applications/{application_id}/approve")
 async def add_participant_from_application(
     tournament_id: int,
     application_id: int,
+    admin: dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    bracket_id = await approve_application_service(db, tournament_id, application_id)
+    bracket_id = await approve_application_service(db, tournament_id, application_id, actor=str(admin.get("sub")))
     await regenerate_matches_endpoint(bracket_id, db)
     return {"status": "ok"}
 
 
-@router.post(
-    "/{tournament_id}/applications/approve-all",
-    dependencies=[Depends(require_admin)],
-)
+@router.post("/{tournament_id}/applications/approve-all")
 async def approve_all_applications(
     tournament_id: int,
+    admin: dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, int | str]:
-    approved_count, updated_bracket_ids = await approve_all_applications_service(db, tournament_id)
+    approved_count, updated_bracket_ids = await approve_all_applications_service(
+        db, tournament_id, actor=str(admin.get("sub"))
+    )
     if approved_count == 0:
         return {"status": "no applications to approve"}
     for bracket_id in updated_bracket_ids:

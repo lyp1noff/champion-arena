@@ -3,9 +3,12 @@ from typing import Any
 
 from fastapi import Depends, HTTPException, Request
 from jose import JWTError, jwt
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import JWT_SECRET, SERVICE_TOKEN
-from src.models import UserRole
+from src.database import get_db
+from src.models import User, UserRole
 
 ACCESS_TOKEN_TYPE = "access"
 REFRESH_TOKEN_TYPE = "refresh"
@@ -45,3 +48,17 @@ def require_admin(user: dict[str, Any] = Depends(get_current_user)) -> dict[str,
     if user.get("role") != UserRole.ADMIN.value:
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
+
+
+async def get_current_coach(
+    user: dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Coach account behind the token. Checked against the DB so a disabled
+    account loses access immediately, not when its access token expires."""
+    if user.get("role") != UserRole.COACH.value:
+        raise HTTPException(status_code=403, detail="Coach access required")
+    account = await db.scalar(select(User).where(User.username == user.get("sub")))
+    if account is None or not account.is_active or account.coach_id is None:
+        raise HTTPException(status_code=403, detail="Coach access required")
+    return account

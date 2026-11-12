@@ -181,7 +181,9 @@ class Application(Base, TimestampMixin):
     __tablename__ = "applications"
     __table_args__ = (
         UniqueConstraint("athlete_id", "category_id", "tournament_id", name="uix_application_unique"),
-        CheckConstraint("status IN ('pending', 'approved', 'rejected')", name="ck_applications_status"),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'returned', 'rejected', 'withdrawn')", name="ck_applications_status"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -190,9 +192,36 @@ class Application(Base, TimestampMixin):
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(20), default=ApplicationStatus.PENDING.value)
     comment: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Coach who owns the application; NULL for applications entered by the admin.
+    coach_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("coaches.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    # Admin's reason for returning/rejecting; shown to the coach.
+    review_comment: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
     athlete: Mapped["Athlete"] = relationship()
     category: Mapped["Category"] = relationship()
+    coach: Mapped[Optional["Coach"]] = relationship()
+    events: Mapped[list["ApplicationEvent"]] = relationship(
+        back_populates="application", cascade="all, delete-orphan", order_by="ApplicationEvent.id"
+    )
+
+
+class ApplicationEvent(Base):
+    """Audit trail of application status changes ("I did submit it" disputes)."""
+
+    __tablename__ = "application_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    actor: Mapped[str] = mapped_column(String(50))
+    action: Mapped[str] = mapped_column(String(30))
+    from_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(20))
+    comment: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+
+    application: Mapped["Application"] = relationship(back_populates="events")
 
 
 class Bracket(Base, TimestampMixin):

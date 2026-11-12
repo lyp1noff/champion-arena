@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from champion_domain import ApplicationStatus, TOURNAMENT_STATUS_TRANSITIONS, TournamentStatus
+from champion_domain import ApplicationStatus, TOURNAMENT_STATUS_TRANSITIONS, TournamentStatus, admin_can_transition
 from fastapi import HTTPException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import asc, delete, desc, distinct, func, select
@@ -36,6 +36,7 @@ from src.schemas import (
     TournamentUpdate,
 )
 from src.services.brackets import regenerate_tournament_brackets, reorder_seeds_and_get_next
+from src.services.coach_portal import add_event, record_event
 from src.services.export_file import ExportMode, export_filename, generate_pdf
 
 
@@ -377,7 +378,7 @@ async def get_applications(db: AsyncSession, tournament_id: int) -> list[Applica
     return list(result.scalars().all())
 
 
-async def submit_application(db: AsyncSession, tournament_id: int, data: ApplicationCreate) -> None:
+async def submit_application(db: AsyncSession, tournament_id: int, data: ApplicationCreate, actor: str) -> None:
     existing = await db.execute(
         select(Application).where(
             Application.tournament_id == tournament_id,
@@ -394,6 +395,15 @@ async def submit_application(db: AsyncSession, tournament_id: int, data: Applica
             category_id=data.category_id,
             athlete_id=data.athlete_id,
             status=ApplicationStatus.PENDING.value,
+            comment=data.comment,
+        )
+        record_event(
+            application,
+            actor=actor,
+            action="submitted",
+            from_status=None,
+            to_status=ApplicationStatus.PENDING.value,
+            comment=data.comment,
         )
         db.add(application)
         await db.commit()
@@ -405,10 +415,12 @@ async def submit_application(db: AsyncSession, tournament_id: int, data: Applica
         raise HTTPException(status_code=500, detail="An error occurred while submitting the application")
 
 
-async def approve_application(db: AsyncSession, tournament_id: int, application_id: int) -> int:
+async def approve_application(db: AsyncSession, tournament_id: int, application_id: int, actor: str) -> int:
     app = await db.get(Application, application_id)
-    if not app:
+    if not app or app.tournament_id != tournament_id:
         raise HTTPException(status_code=404, detail="Application not found")
+    if not admin_can_transition(ApplicationStatus(app.status), ApplicationStatus.APPROVED):
+        raise HTTPException(status_code=409, detail=f"Application cannot be approved in status {app.status}")
 
     bracket_result = await db.execute(
         select(Bracket).where(
@@ -451,6 +463,14 @@ async def approve_application(db: AsyncSession, tournament_id: int, application_
     )
     db.add(participant)
 
+    add_event(
+        db,
+        app.id,
+        actor=actor,
+        action="approved",
+        from_status=app.status,
+        to_status=ApplicationStatus.APPROVED.value,
+    )
     app.status = ApplicationStatus.APPROVED.value
 
     try:
@@ -461,7 +481,7 @@ async def approve_application(db: AsyncSession, tournament_id: int, application_
         raise HTTPException(status_code=500, detail="An error occurred while approving the application")
 
 
-async def approve_all_applications(db: AsyncSession, tournament_id: int) -> tuple[int, set[int]]:
+async def approve_all_applications(db: AsyncSession, tournament_id: int, actor: str) -> tuple[int, set[int]]:
     query = select(Application).where(Application.tournament_id == tournament_id)
     query = query.where(Application.status == ApplicationStatus.PENDING.value)
     applications_result = await db.execute(query)
@@ -505,14 +525,23 @@ async def approve_all_applications(db: AsyncSession, tournament_id: int) -> tupl
                     BracketParticipant.athlete_id == app.athlete_id,
                 )
             )
-            if existing.scalars().first():
-                continue
-            participant = BracketParticipant(
-                bracket_id=bracket.id,
-                athlete_id=app.athlete_id,
-                seed=max_seed + i + 1,
+            # Already in the bracket (e.g. added manually): still mark approved,
+            # otherwise the application would stay pending forever.
+            if not existing.scalars().first():
+                participant = BracketParticipant(
+                    bracket_id=bracket.id,
+                    athlete_id=app.athlete_id,
+                    seed=max_seed + i + 1,
+                )
+                db.add(participant)
+            add_event(
+                db,
+                app.id,
+                actor=actor,
+                action="approved",
+                from_status=app.status,
+                to_status=ApplicationStatus.APPROVED.value,
             )
-            db.add(participant)
             app.status = ApplicationStatus.APPROVED.value
         updated_bracket_ids.add(bracket.id)
 

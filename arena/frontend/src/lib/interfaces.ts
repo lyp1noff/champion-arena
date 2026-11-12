@@ -247,3 +247,77 @@ export interface TimetableEntry {
 //   category: string;
 //   matches: BracketMatch[];
 // };
+
+// --- Coach cabinet ---
+
+export type CoachApplicationStatus = "pending" | "approved" | "returned" | "rejected" | "withdrawn";
+
+export interface CoachAthlete {
+  id: number;
+  last_name: string;
+  first_name: string;
+  gender: "male" | "female" | string;
+  birth_date: string | null;
+  coaches_last_name: string[];
+}
+
+export interface CoachAthleteInput {
+  last_name: string;
+  first_name: string;
+  gender: "male" | "female";
+  birth_date: string;
+}
+
+/** Minimal view of any club athlete (no full birth date). */
+export interface ClubAthlete {
+  id: number;
+  last_name: string;
+  first_name: string;
+  birth_year: number | null;
+  coaches_last_name: string[];
+  is_mine: boolean;
+}
+
+export interface CoachTournament {
+  id: number;
+  name: string;
+  location: string;
+  start_date: string;
+  end_date: string;
+  registration_start_date: string | null;
+  registration_end_date: string | null;
+  status: string;
+  registration_open: boolean;
+  my_applications: number;
+}
+
+export interface CoachCategory {
+  id: number;
+  name: string;
+  min_age: number;
+  max_age: number;
+  gender: string;
+}
+
+export interface ApplicationEvent {
+  actor: string;
+  action: string;
+  from_status: string | null;
+  to_status: string;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface CoachApplication {
+  id: number;
+  tournament_id: number;
+  status: CoachApplicationStatus;
+  comment: string | null;
+  review_comment: string | null;
+  athlete: { id: number; last_name: string; first_name: string; gender: string; birth_date: string | null };
+  category: { id: number; name: string };
+  created_at: string;
+  updated_at: string;
+  events: ApplicationEvent[];
+  is_mine: boolean;
+}
