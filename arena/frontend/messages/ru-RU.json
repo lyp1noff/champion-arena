@@ -492,5 +492,173 @@
       "registrationEndBeforeStart": "Конец регистрации не может быть раньше её начала",
       "startBeforeRegistrationEnd": "Турнир должен начинаться после окончания регистрации"
     }
+  },
+  "Manage": {
+    "brackets": "Сетки",
+    "newBracket": "Новая сетка",
+    "search": "Сетка, участник или тренер",
+    "noBrackets": "Сетки не найдены",
+    "selectBracket": "Выберите сетку",
+    "backToList": "К списку сеток",
+    "participants": "Участники",
+    "settings": "Настройки сетки",
+    "viewOptions": "Вид",
+    "matchControl": "Управление поединками",
+    "showId": "Показывать ID",
+    "regenerate": "Перегенерировать",
+    "saveRegenerate": "Сохранить и перегенерировать",
+    "unsavedChanges": "не сохранено",
+    "dragHint": "Перетаскивайте, чтобы изменить порядок. Правый клик — перенести или удалить.",
+    "longPressHint": "Удерживайте участника, чтобы перенести или удалить. Порядок меняется на компьютере.",
+    "matchMeta": "Круг {round} · #{position}",
+    "tbd": "Ожидается",
+    "start": "Начать",
+    "saveScore": "Сохранить счёт",
+    "winner": "Победа: {name}",
+    "edit": "Редактировать",
+    "delete": "Удалить",
+    "deleting": "Удаление...",
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "actions": "Действия",
+    "bracketType": {
+      "single_elimination": "Олимпийская",
+      "round_robin": "Круговая"
+    },
+    "bracketStatus": {
+      "pending": "Ожидает",
+      "started": "Идёт",
+      "finished": "Завершена"
+    },
+    "matchStatus": {
+      "not_started": "не начат",
+      "started": "идёт",
+      "finished": "завершён"
+    },
+    "bracketForm": {
+      "createTitle": "Новая сетка",
+      "editTitle": "Настройки сетки",
+      "category": "Категория",
+      "selectCategory": "Выберите категорию",
+      "searchCategories": "Поиск категории...",
+      "noCategories": "Категории не найдены",
+      "createCategory": "Новая категория",
+      "group": "Группа",
+      "type": "Тип сетки",
+      "selectType": "Выберите тип",
+      "create": "Создать сетку",
+      "errors": {
+        "category": "Выберите категорию",
+        "group": "Группа — минимум 1"
+      }
+    },
+    "categoryForm": {
+      "title": "Новая категория",
+      "name": "Название",
+      "namePlaceholder": "напр., Юноши 12–13 кумите",
+      "minAge": "Возраст от",
+      "maxAge": "Возраст до",
+      "gender": "Пол",
+      "selectGender": "Выберите пол",
+      "male": "Мужской",
+      "female": "Женский",
+      "create": "Создать",
+      "errors": {
+        "name": "Укажите название",
+        "minAge": "Возраст — минимум 1",
+        "maxAge": "Возраст — минимум 1",
+        "ageRange": "«Возраст до» не может быть меньше «Возраст от»"
+      }
+    },
+    "deleteBracket": {
+      "title": "Удалить сетку",
+      "hasParticipants": "В сетке {count, plural, one {# участник} few {# участника} other {# участников}}. Выберите сетку, куда их перенести.",
+      "transferTo": "Перенести в",
+      "transferAndDelete": "Перенести и удалить",
+      "confirmEmpty": "Сетка пустая. Удалить её?"
+    },
+    "deleteParticipant": {
+      "title": "Удалить участника",
+      "text": "Удалить <strong>{name}</strong> из сетки? Это действие нельзя отменить."
+    },
+    "unsaved": {
+      "title": "Несохранённые изменения",
+      "text": "Порядок участников изменён, но не сохранён. Отменить изменения и перейти?",
+      "discard": "Отменить изменения"
+    },
+    "participant": {
+      "selectBracket": "Выберите сетку",
+      "searchBrackets": "Поиск сетки...",
+      "move": "Перенести"
+    },
+    "toast": {
+      "matchStarted": "Поединок начат",
+      "matchStartError": "Не удалось начать поединок",
+      "scoresUpdated": "Счёт сохранён",
+      "scoresError": "Не удалось сохранить счёт",
+      "matchFinished": "Поединок завершён",
+      "matchFinishError": "Не удалось завершить поединок",
+      "noBracket": "Сетка не выбрана",
+      "saved": "Сетка сохранена и перегенерирована",
+      "saveError": "Не удалось сохранить сетку",
+      "created": "Сетка создана",
+      "createError": "Не удалось создать сетку",
+      "regenerated": "Сетка перегенерирована",
+      "regenerateError": "Не удалось перегенерировать сетку",
+      "deleted": "Сетка удалена",
+      "deleteError": "Не удалось удалить сетку",
+      "moved": "Участник перенесён: {bracket}",
+      "moveError": "Не удалось перенести участника",
+      "participantDeleted": "Участник удалён",
+      "participantDeleteError": "Не удалось удалить участника",
+      "categoryCreated": "Категория создана",
+      "loadBracketsError": "Не удалось загрузить сетки",
+      "loadMatchesError": "Не удалось загрузить поединки",
+      "bracketSaved": "Сетка сохранена"
+    }
+  },
+  "Timetable": {
+    "hint": "Перетаскивайте сетки и записи между татами на компьютере. На телефоне меняйте день и татами через ✎.",
+    "days": "Дней",
+    "tatamis": "Татами",
+    "addEntry": "Добавить запись",
+    "save": "Сохранить расписание",
+    "unscheduled": "Не в расписании",
+    "allScheduled": "Все сетки в расписании.",
+    "day": "День {day}",
+    "tatami": "Татами {tatami}",
+    "dropHere": "Отпустите здесь",
+    "participants": "{count, plural, one {# участник} few {# участника} other {# участников}}",
+    "bracketType": {
+      "single_elimination": "Олимпийская",
+      "round_robin": "Круговая"
+    },
+    "entryType": {
+      "bracket": "Сетка",
+      "break": "Перерыв",
+      "custom": "Другое"
+    },
+    "createTitle": "Новая запись",
+    "editTitle": "Редактировать запись",
+    "type": "Тип",
+    "selectType": "Выберите тип",
+    "selectBracket": "Выберите сетку",
+    "title": "Название",
+    "notes": "Примечание",
+    "dayLabel": "День",
+    "tatamiLabel": "Татами",
+    "start": "Начало",
+    "end": "Конец",
+    "cancel": "Отмена",
+    "create": "Добавить",
+    "apply": "Применить",
+    "delete": "Удалить",
+    "unknownBracket": "Неизвестная сетка",
+    "loadError": "Не удалось загрузить расписание",
+    "dayTatamiError": "День и татами — минимум 1",
+    "orderError": "День, татами и порядок — минимум 1",
+    "added": "Запись добавлена. Не забудьте сохранить расписание.",
+    "saved": "Расписание сохранено",
+    "saveError": "Не удалось сохранить расписание"
   }
 }

@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { useTranslations } from "next-intl";
 
 import {
   CreateBracketSchema,
-  createBracketSchema,
   defaultBracketValues,
+  makeBracketSchema,
 } from "@/app/admin/tournaments/[id]/manage/components/bracketSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronsUpDown, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -40,11 +43,14 @@ export default function BracketFormDialog({
   mode = "create",
   loadCategories,
 }: BracketFormDialogProps) {
+  const t = useTranslations("Manage.bracketForm");
+  const tm = useTranslations("Manage");
+  const schema = useMemo(() => makeBracketSchema(t), [t]);
   const [showCreateCategory, setShowCreateCategory] = useState(false);
   const [openCategoryPopover, setOpenCategoryPopover] = useState(false);
 
   const form = useForm<CreateBracketSchema>({
-    resolver: zodResolver(createBracketSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       ...defaultBracketValues,
       ...initialValues,
@@ -69,9 +75,9 @@ export default function BracketFormDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onClose}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{mode === "edit" ? "Edit Bracket" : "Create New Bracket"}</DialogTitle>
+            <DialogTitle>{mode === "edit" ? t("editTitle") : t("createTitle")}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
@@ -83,21 +89,23 @@ export default function BracketFormDialog({
 
                   return (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel>{t("category")}</FormLabel>
                       <Popover open={openCategoryPopover} onOpenChange={setOpenCategoryPopover}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className="w-full justify-between">
-                              {selectedCategory ? selectedCategory.name : "Select category"}
-                              {/*<ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />*/}
+                              <span className="truncate">
+                                {selectedCategory ? selectedCategory.name : t("selectCategory")}
+                              </span>
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-full p-0">
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                           <Command>
-                            <CommandInput placeholder="Search categories..." />
+                            <CommandInput placeholder={t("searchCategories")} />
                             <CommandList>
-                              <CommandEmpty>No category found.</CommandEmpty>
+                              <CommandEmpty>{t("noCategories")}</CommandEmpty>
                               <CommandGroup>
                                 {categories.map((category) => (
                                   <CommandItem
@@ -115,6 +123,7 @@ export default function BracketFormDialog({
                             </CommandList>
                             <div className="border-t p-2">
                               <Button
+                                type="button"
                                 variant="secondary"
                                 className="w-full"
                                 onClick={() => {
@@ -122,7 +131,8 @@ export default function BracketFormDialog({
                                   setShowCreateCategory(true);
                                 }}
                               >
-                                Create New Category
+                                <Plus className="h-4 w-4" />
+                                {t("createCategory")}
                               </Button>
                             </div>
                           </Command>
@@ -139,7 +149,7 @@ export default function BracketFormDialog({
                 name="group_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Group</FormLabel>
+                    <FormLabel>{t("group")}</FormLabel>
                     <FormControl>
                       <Input type="number" min={1} {...field} />
                     </FormControl>
@@ -152,16 +162,16 @@ export default function BracketFormDialog({
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Bracket Type</FormLabel>
+                    <FormLabel>{t("type")}</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
+                          <SelectValue placeholder={t("selectType")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="single_elimination">Single Elimination</SelectItem>
-                        <SelectItem value="round_robin">Round Robin</SelectItem>
+                        <SelectItem value="single_elimination">{tm("bracketType.single_elimination")}</SelectItem>
+                        <SelectItem value="round_robin">{tm("bracketType.round_robin")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -169,10 +179,10 @@ export default function BracketFormDialog({
                 )}
               />
               <DialogFooter>
-                <Button type="submit">{mode === "edit" ? "Save Changes" : "Create Bracket"}</Button>
                 <Button type="button" variant="outline" onClick={onClose}>
-                  Cancel
+                  {tm("cancel")}
                 </Button>
+                <Button type="submit">{mode === "edit" ? tm("save") : t("create")}</Button>
               </DialogFooter>
             </form>
           </Form>

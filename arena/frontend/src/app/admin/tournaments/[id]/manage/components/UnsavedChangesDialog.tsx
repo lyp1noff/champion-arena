@@ -1,7 +1,9 @@
 import React from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 
 interface UnsavedChangesDialogProps {
   open: boolean;
@@ -10,21 +12,20 @@ interface UnsavedChangesDialogProps {
 }
 
 export default function UnsavedChangesDialog({ open, onDiscard, onCancel }: UnsavedChangesDialogProps) {
+  const t = useTranslations("Manage");
   return (
     <Dialog open={open} onOpenChange={onCancel}>
-      <DialogContent className="max-w-xs">
-        <DialogTitle>Unsaved Changes</DialogTitle>
-        <div className="space-y-4">
-          <div>You have unsaved changes. Discard changes and switch brackets?</div>
-          <div className="flex gap-2">
-            <Button onClick={onDiscard} className="flex-1" variant="destructive">
-              Discard & Switch
-            </Button>
-            <Button onClick={onCancel} className="flex-1" variant="outline">
-              Cancel
-            </Button>
-          </div>
-        </div>
+      <DialogContent className="sm:max-w-sm">
+        <DialogTitle>{t("unsaved.title")}</DialogTitle>
+        <p className="text-sm">{t("unsaved.text")}</p>
+        <DialogFooter>
+          <Button onClick={onCancel} variant="outline">
+            {t("cancel")}
+          </Button>
+          <Button onClick={onDiscard} variant="destructive">
+            {t("unsaved.discard")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

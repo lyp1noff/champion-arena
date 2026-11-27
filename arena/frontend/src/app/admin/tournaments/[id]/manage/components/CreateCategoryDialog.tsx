@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+
+import { useTranslations } from "next-intl";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
@@ -7,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { CreateCategorySchema, createCategorySchema } from "./categorySchema";
+import { CreateCategorySchema, makeCategorySchema } from "./categorySchema";
 
 interface Props {
   open: boolean;
@@ -16,8 +20,11 @@ interface Props {
 }
 
 export default function CreateCategoryDialog({ open, onClose, onCreate }: Props) {
+  const t = useTranslations("Manage.categoryForm");
+  const tm = useTranslations("Manage");
+  const schema = useMemo(() => makeCategorySchema(t), [t]);
   const form = useForm<CreateCategorySchema>({
-    resolver: zodResolver(createCategorySchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       min_age: 1,
@@ -34,9 +41,9 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create New Category</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
@@ -45,9 +52,9 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t("name")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Men 18–25" {...field} />
+                    <Input placeholder={t("namePlaceholder")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -59,7 +66,7 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
                 name="min_age"
                 render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel>Min Age</FormLabel>
+                    <FormLabel>{t("minAge")}</FormLabel>
                     <FormControl>
                       <Input type="number" min={1} {...field} />
                     </FormControl>
@@ -72,7 +79,7 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
                 name="max_age"
                 render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel>Max Age</FormLabel>
+                    <FormLabel>{t("maxAge")}</FormLabel>
                     <FormControl>
                       <Input type="number" min={1} {...field} />
                     </FormControl>
@@ -86,16 +93,16 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
               name="gender"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Gender</FormLabel>
+                  <FormLabel>{t("gender")}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select gender" />
+                        <SelectValue placeholder={t("selectGender")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="male">Male</SelectItem>
-                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="male">{t("male")}</SelectItem>
+                      <SelectItem value="female">{t("female")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -103,10 +110,10 @@ export default function CreateCategoryDialog({ open, onClose, onCreate }: Props)
               )}
             />
             <DialogFooter>
-              <Button type="submit">Create</Button>
               <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+                {tm("cancel")}
               </Button>
+              <Button type="submit">{t("create")}</Button>
             </DialogFooter>
           </form>
         </Form>

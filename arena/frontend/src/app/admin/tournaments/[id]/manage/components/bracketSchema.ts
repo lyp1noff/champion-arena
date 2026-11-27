@@ -1,12 +1,14 @@
 import { z } from "zod";
 
-export const createBracketSchema = z.object({
-  category_id: z.string().min(1, "Category is required"),
-  group_id: z.coerce.number().min(1, "Group must be at least 1"),
-  type: z.enum(["single_elimination", "round_robin"]),
-});
+export function makeBracketSchema(t: (key: string) => string) {
+  return z.object({
+    category_id: z.string().min(1, t("errors.category")),
+    group_id: z.coerce.number().min(1, t("errors.group")),
+    type: z.enum(["single_elimination", "round_robin"]),
+  });
+}
 
-export type CreateBracketSchema = z.infer<typeof createBracketSchema>;
+export type CreateBracketSchema = z.infer<ReturnType<typeof makeBracketSchema>>;
 
 export const defaultBracketValues: CreateBracketSchema = {
   category_id: "",

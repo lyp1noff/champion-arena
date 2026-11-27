@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import BracketFormDialog from "@/app/admin/tournaments/[id]/manage/components/BracketFormDialog";
 import {
   CreateBracketSchema,
   defaultBracketValues,
 } from "@/app/admin/tournaments/[id]/manage/components/bracketSchema";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   DndContext,
   DragEndEvent,
@@ -16,7 +19,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { Plus, RefreshCw, Save, Settings2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, RefreshCw, Save, Settings2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { BracketView, type Placement } from "@/components/bracket/bracket-view";
@@ -32,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { WebSocketProvider } from "@/components/websocket-provider";
 
 import {
@@ -46,7 +50,7 @@ import {
 import { finishMatch, startMatch, updateMatchScores } from "@/lib/api/matches";
 import { deleteParticipant } from "@/lib/api/tournaments";
 import { Bracket, BracketMatches, BracketType, Category, MATCH_STATUS, Participant } from "@/lib/interfaces";
-import { getBracketDisplayName } from "@/lib/utils";
+import { cn, getBracketDisplayName } from "@/lib/utils";
 
 import BracketCard from "./components/BracketCard";
 import CreateCategoryDialog from "./components/CreateCategoryDialog";
@@ -74,6 +78,9 @@ export default function ManageTournamentPage({
   onSelectBracket,
   onSaveBracket,
 }: Props) {
+  const t = useTranslations("Manage");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [participantsOpen, setParticipantsOpen] = useState(false);
   // --- State ---
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -81,7 +88,7 @@ export default function ManageTournamentPage({
   const [showCreateCategory, setShowCreateCategory] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
-  const [pendingBracketSwitch, setPendingBracketSwitch] = useState<Bracket | null>(null);
+  const [pendingBracketSwitch, setPendingBracketSwitch] = useState<{ target: Bracket | null } | null>(null);
   const [draggedParticipant, setDraggedParticipant] = useState<{ participant: Participant; bracketId: number } | null>(
     null,
   );
@@ -228,10 +235,10 @@ export default function ManageTournamentPage({
     try {
       await startMatch(matchId);
       await refreshSelected();
-      toast.success("Match started");
+      toast.success(t("toast.matchStarted"));
     } catch (error) {
       console.error(error);
-      toast.error("Failed to start match");
+      toast.error(t("toast.matchStartError"));
     } finally {
       setMatchActionId(null);
     }
@@ -247,10 +254,10 @@ export default function ManageTournamentPage({
         score_athlete2: Number(draft.s2),
       });
       await refreshSelected();
-      toast.success("Scores updated");
+      toast.success(t("toast.scoresUpdated"));
     } catch (error) {
       console.error(error);
-      toast.error("Failed to update scores");
+      toast.error(t("toast.scoresError"));
     } finally {
       setMatchActionId(null);
     }
@@ -267,10 +274,10 @@ export default function ManageTournamentPage({
         winner_id: winnerId,
       });
       await refreshSelected();
-      toast.success("Match finished");
+      toast.success(t("toast.matchFinished"));
     } catch (error) {
       console.error(error);
-      toast.error("Failed to finish match");
+      toast.error(t("toast.matchFinishError"));
     } finally {
       setMatchActionId(null);
     }
@@ -309,9 +316,9 @@ export default function ManageTournamentPage({
     }
   };
 
-  const handleBracketSelect = async (bracket: Bracket) => {
+  const handleBracketSelect = async (bracket: Bracket | null) => {
     if (hasPendingChanges()) {
-      setPendingBracketSwitch(bracket);
+      setPendingBracketSwitch({ target: bracket });
       setShowUnsavedDialog(true);
     } else {
       await onSelectBracket(bracket);
@@ -321,7 +328,7 @@ export default function ManageTournamentPage({
   const confirmSwitch = async () => {
     setShowUnsavedDialog(false);
     if (pendingBracketSwitch) {
-      await onSelectBracket(pendingBracketSwitch);
+      await onSelectBracket(pendingBracketSwitch.target);
       setPendingBracketSwitch(null);
     }
   };
@@ -333,7 +340,7 @@ export default function ManageTournamentPage({
   // --- Save/Regenerate ---
   const handleSave = async () => {
     if (!selectedBracket) {
-      toast.error("No bracket selected.");
+      toast.error(t("toast.noBracket"));
       return;
     }
     try {
@@ -341,10 +348,10 @@ export default function ManageTournamentPage({
       const participantsData = { bracket_id: selectedBracket.id, participant_updates: participantUpdates };
       await reorderParticipants(participantsData);
       await regenerateBracket(selectedBracket.id);
-      toast.success("Bracket updated and regenerated successfully");
+      toast.success(t("toast.saved"));
       await onSelectBracket(selectedBracket);
     } catch {
-      toast.error("Failed to save bracket");
+      toast.error(t("toast.saveError"));
     }
   };
 
@@ -358,10 +365,10 @@ export default function ManageTournamentPage({
         type: data.type,
       };
       const newBracketObj = await createBracket(bracketData);
-      toast.success("Bracket created successfully");
+      toast.success(t("toast.created"));
       await onSelectBracket(newBracketObj);
     } catch {
-      toast.error("Failed to create bracket");
+      toast.error(t("toast.createError"));
     }
   };
 
@@ -369,10 +376,10 @@ export default function ManageTournamentPage({
     if (!selectedBracket) return;
     try {
       await regenerateBracket(selectedBracket.id);
-      toast.success("Bracket regenerated successfully");
+      toast.success(t("toast.regenerated"));
       await onSelectBracket(selectedBracket);
     } catch {
-      toast.error("Failed to regenerate bracket");
+      toast.error(t("toast.regenerateError"));
     }
   };
 
@@ -392,7 +399,7 @@ export default function ManageTournamentPage({
 
   const handleBracketConfirmDelete = async () => {
     if (!bracketToDelete) {
-      toast.error("Bracket not found");
+      toast.error(t("toast.noBracket"));
       return;
     }
 
@@ -400,11 +407,11 @@ export default function ManageTournamentPage({
 
     try {
       await deleteBracket(bracketToDelete.id, bracketToTransfer ? { target_bracket_id: bracketToTransfer.id } : {});
-      toast.success("Bracket deleted");
+      toast.success(t("toast.deleted"));
 
       await onSelectBracket(bracketToTransfer ?? null);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete bracket");
+      toast.error(e instanceof Error ? e.message : t("toast.deleteError"));
     } finally {
       setBracketToDelete(null);
       setBracketToTransfer(null);
@@ -429,18 +436,14 @@ export default function ManageTournamentPage({
       await moveParticipant(moveData);
       const targetBracket = brackets.find((b) => b.id === targetBracketId);
       toast.success(
-        <>
-          Participant moved to:
-          <br />
-          {getBracketDisplayName(targetBracket?.category, targetBracket?.group_id)}
-        </>,
+        t("toast.moved", { bracket: getBracketDisplayName(targetBracket?.category, targetBracket?.group_id) }),
       );
       await onSelectBracket(selectedBracket);
     } catch (e: unknown) {
       if (e instanceof Error) {
         toast.error(e.message);
       } else {
-        toast.error("Failed to move participant");
+        toast.error(t("toast.moveError"));
       }
     }
   };
@@ -456,11 +459,11 @@ export default function ManageTournamentPage({
     setIsDeleting(true);
     try {
       await deleteParticipant(participantToDelete.id);
-      toast.success("Participant deleted successfully");
+      toast.success(t("toast.participantDeleted"));
       setShowDeleteParticipantDialog(false);
       await onSelectBracket(selectedBracket);
     } catch {
-      toast.error("Failed to delete participant");
+      toast.error(t("toast.participantDeleteError"));
     } finally {
       setIsDeleting(false);
     }
@@ -474,23 +477,27 @@ export default function ManageTournamentPage({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      {/* Fills the viewport below the site header, the mobile shell bar and the tournament tabs. */}
+      {/* Fills the viewport below the site header, the mobile shell bar and the tournament tabs.
+          Phones show either the bracket list or the selected bracket; participants open in a sheet. */}
       <div className="flex h-[calc(100dvh-12.5rem-2px)] gap-4 p-4 lg:h-[calc(100dvh-9.5rem-1px)]">
         {/* Left Column - Brackets List */}
-        <div className="min-w-80 max-w-80 flex flex-col gap-4 h-full">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">Brackets</h2>
+        <div
+          className={cn(
+            "h-full w-full flex-col gap-3 lg:flex lg:w-72 lg:shrink-0 2xl:w-80",
+            selectedBracket ? "hidden" : "flex",
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">
+              {t("brackets")} <span className="font-normal text-muted-foreground">{brackets.length}</span>
+            </h2>
             <Button size="sm" onClick={() => setShowCreateBracket(true)}>
-              <Plus className="h-4 w-4 mr-1" />
-              New Bracket
+              <Plus className="h-4 w-4" />
+              {t("newBracket")}
             </Button>
           </div>
-          <Input
-            value={bracketsSearch}
-            onChange={(e) => setBracketsSearch(e.target.value)}
-            placeholder="Search bracket / participant / coach"
-          />
-          <ScrollArea className="flex-1 max-h-full overflow-auto">
+          <Input value={bracketsSearch} onChange={(e) => setBracketsSearch(e.target.value)} placeholder={t("search")} />
+          <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-3 p-1">
               {filteredBrackets.map((bracket) => (
                 <BracketCard
@@ -504,7 +511,7 @@ export default function ManageTournamentPage({
                 />
               ))}
               {filteredBrackets.length === 0 && (
-                <div className="text-sm text-muted-foreground px-2 py-1">No brackets found.</div>
+                <div className="px-2 py-1 text-sm text-muted-foreground">{t("noBrackets")}</div>
               )}
             </div>
           </ScrollArea>
@@ -513,54 +520,102 @@ export default function ManageTournamentPage({
         {/* Middle Column - Bracket Preview */}
 
         <WebSocketProvider tournamentId={tournamentId.toString()} onBracketsUpdated={refreshSelectedFromWebSocket}>
-          <div className="flex-1 flex flex-col gap-4 h-full overflow-auto">
+          <div
+            className={cn(
+              "h-full min-w-0 flex-1 flex-col gap-3 overflow-auto lg:flex",
+              selectedBracket ? "flex" : "hidden",
+            )}
+          >
             {selectedBracket ? (
               <>
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold pl-3 flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="-ml-2 shrink-0 lg:hidden"
+                    aria-label={t("backToList")}
+                    onClick={() => handleBracketSelect(null)}
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </Button>
+                  <h2 className="min-w-48 flex-1 truncate text-lg font-semibold lg:pl-1">
                     {getBracketDisplayName(selectedBracket.category, selectedBracket.group_id)}
                     {showBracketId && (
-                      <span className="text-sm font-normal text-muted-foreground">#{selectedBracket.id}</span>
+                      <span className="ml-2 text-sm font-normal text-muted-foreground">#{selectedBracket.id}</span>
                     )}
                   </h2>
-                  <div className="flex gap-2">
+                  <div className="ml-auto flex shrink-0 gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="relative lg:hidden"
+                      aria-label={t("participants")}
+                      onClick={() => setParticipantsOpen(true)}
+                    >
+                      <Users className="h-4 w-4" />
+                      {hasPendingChanges() && (
+                        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-destructive" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={t("settings")}
+                      title={t("settings")}
+                      onClick={() => setShowSettings(true)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="icon" aria-label="Manage view options">
+                        <Button variant="outline" size="icon" aria-label={t("viewOptions")} title={t("viewOptions")}>
                           <Settings2 className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Admin view</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t("viewOptions")}</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuCheckboxItem
                           checked={showMatchControl}
                           onCheckedChange={(checked) => setShowMatchControl(Boolean(checked))}
                         >
-                          Match Control
+                          {t("matchControl")}
                         </DropdownMenuCheckboxItem>
                         <DropdownMenuCheckboxItem
                           checked={showBracketId}
                           onCheckedChange={(checked) => setShowBracketId(Boolean(checked))}
                         >
-                          Show ID
+                          {t("showId")}
                         </DropdownMenuCheckboxItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button variant="outline" onClick={handleRegenerate} disabled={loading}>
-                      <RefreshCw className="h-4 w-4 mr-1" />
-                      Regenerate
+                    <Button
+                      variant="outline"
+                      onClick={handleRegenerate}
+                      disabled={loading}
+                      className="max-2xl:w-9 max-2xl:px-0"
+                      aria-label={t("regenerate")}
+                      title={t("regenerate")}
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                      <span className="hidden 2xl:inline">{t("regenerate")}</span>
                     </Button>
-                    <Button onClick={handleSave} disabled={loading}>
-                      <Save className="h-4 w-4 mr-1" />
-                      Save & Regenerate
+                    <Button
+                      onClick={handleSave}
+                      disabled={loading}
+                      className="max-2xl:w-9 max-2xl:px-0"
+                      aria-label={t("saveRegenerate")}
+                      title={t("saveRegenerate")}
+                    >
+                      <Save className="h-4 w-4" />
+                      <span className="hidden 2xl:inline">{t("saveRegenerate")}</span>
                     </Button>
                   </div>
                 </div>
-                <Card className="flex-1 h-full flex flex-col overflow-auto">
-                  <CardContent className="flex-1 p-0 h-full">
+                <Card className="flex min-h-64 flex-1 flex-col overflow-auto">
+                  <CardContent className="h-full flex-1 p-0">
                     <ScrollArea className="h-full w-full">
-                      <div className="p-6 h-full w-full">
+                      <div className="h-full w-full p-4 sm:p-6">
                         <BracketView
                           matches={bracketMatches ?? []}
                           bracketType={selectedBracket.type}
@@ -573,29 +628,31 @@ export default function ManageTournamentPage({
                   </CardContent>
                 </Card>
                 {showMatchControl && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Matches Control</CardTitle>
+                  <Card className="shrink-0">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="text-base">{t("matchControl")}</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3 max-h-72 overflow-auto">
+                    <CardContent className="p-4 pt-0">
+                      <div className="max-h-72 space-y-3 overflow-auto">
                         {(bracketMatches ?? []).map((bm) => {
                           const draft = scoreDrafts[bm.match.id] ?? { s1: "0", s2: "0" };
                           const athlete1 = bm.match.athlete1;
                           const athlete2 = bm.match.athlete2;
                           const disabled = matchActionId === bm.match.id;
+                          const started = bm.match.status === MATCH_STATUS.STARTED;
                           return (
-                            <div key={bm.id} className="rounded-md border p-3">
-                              <div className="text-xs text-muted-foreground mb-2">
-                                R{bm.round_number} • #{bm.position} • {bm.match.status}
+                            <div key={bm.id} className="space-y-2 rounded-md border p-3">
+                              <div className="text-xs text-muted-foreground">
+                                {t("matchMeta", { round: bm.round_number, position: bm.position })} ·{" "}
+                                {t(`matchStatus.${bm.match.status}`)}
                               </div>
-                              <div className="grid grid-cols-[1fr_90px_90px_auto] gap-2 items-center">
-                                <div className="text-sm truncate">
-                                  {athlete1 ? `${athlete1.last_name} ${athlete1.first_name}` : "TBD"} vs{" "}
-                                  {athlete2 ? `${athlete2.last_name} ${athlete2.first_name}` : "TBD"}
-                                </div>
+                              <div className="grid grid-cols-[1fr_4.5rem] items-center gap-2 text-sm">
+                                <span className="truncate">
+                                  {athlete1 ? `${athlete1.last_name} ${athlete1.first_name}` : t("tbd")}
+                                </span>
                                 <Input
                                   type="number"
+                                  inputMode="numeric"
                                   value={draft.s1}
                                   onChange={(e) =>
                                     setScoreDrafts((prev) => ({
@@ -604,8 +661,12 @@ export default function ManageTournamentPage({
                                     }))
                                   }
                                 />
+                                <span className="truncate">
+                                  {athlete2 ? `${athlete2.last_name} ${athlete2.first_name}` : t("tbd")}
+                                </span>
                                 <Input
                                   type="number"
+                                  inputMode="numeric"
                                   value={draft.s2}
                                   onChange={(e) =>
                                     setScoreDrafts((prev) => ({
@@ -614,38 +675,38 @@ export default function ManageTournamentPage({
                                     }))
                                   }
                                 />
-                                <div className="flex gap-1">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={disabled || bm.match.status !== MATCH_STATUS.NOT_STARTED}
-                                    onClick={() => handleStartMatch(bm.match.id)}
-                                  >
-                                    Start
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={disabled || bm.match.status !== MATCH_STATUS.STARTED}
-                                    onClick={() => handleSaveScores(bm.match.id)}
-                                  >
-                                    Save
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    disabled={disabled || bm.match.status !== MATCH_STATUS.STARTED || !athlete1}
-                                    onClick={() => handleFinishMatch(bm.match.id, athlete1?.id)}
-                                  >
-                                    Finish A
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    disabled={disabled || bm.match.status !== MATCH_STATUS.STARTED || !athlete2}
-                                    onClick={() => handleFinishMatch(bm.match.id, athlete2?.id)}
-                                  >
-                                    Finish B
-                                  </Button>
-                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={disabled || bm.match.status !== MATCH_STATUS.NOT_STARTED}
+                                  onClick={() => handleStartMatch(bm.match.id)}
+                                >
+                                  {t("start")}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={disabled || !started}
+                                  onClick={() => handleSaveScores(bm.match.id)}
+                                >
+                                  {t("saveScore")}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={disabled || !started || !athlete1}
+                                  onClick={() => handleFinishMatch(bm.match.id, athlete1?.id)}
+                                >
+                                  {t("winner", { name: athlete1?.last_name ?? "1" })}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={disabled || !started || !athlete2}
+                                  onClick={() => handleFinishMatch(bm.match.id, athlete2?.id)}
+                                >
+                                  {t("winner", { name: athlete2?.last_name ?? "2" })}
+                                </Button>
                               </div>
                             </div>
                           );
@@ -656,31 +717,27 @@ export default function ManageTournamentPage({
                 )}
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                Select a bracket to view details
-              </div>
+              <div className="flex flex-1 items-center justify-center text-muted-foreground">{t("selectBracket")}</div>
             )}
           </div>
         </WebSocketProvider>
 
-        {/* Right Column - Options & Participants */}
-        <div className="min-w-80 max-w-80 flex flex-col h-full gap-4">
+        {/* Right Column - Participants (desktop) */}
+        <div className="hidden h-full w-72 shrink-0 flex-col lg:flex 2xl:w-80">
           {selectedBracket ? (
-            <>
-              <Button variant="outline" className="w-full" onClick={() => setShowSettings(true)}>
-                Settings
-              </Button>
-              <Card className="flex-1 max-h-full overflow-auto">
-                <CardHeader>
-                  <CardTitle>
-                    Participants
-                    {hasPendingChanges() && (
-                      <span style={{ color: "red", fontSize: 12, marginLeft: 8 }}>(Unsaved changes)</span>
-                    )}
-                  </CardTitle>
-                  <div className="text-sm text-muted-foreground">Drag to reorder or move between brackets</div>
-                </CardHeader>
-                <CardContent className="max-h-full p-0">
+            <Card className="flex max-h-full flex-1 flex-col overflow-hidden">
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  {t("participants")}
+                  <span className="font-normal text-muted-foreground">{participants.length}</span>
+                  {hasPendingChanges() && (
+                    <span className="text-xs font-normal text-destructive">{t("unsavedChanges")}</span>
+                  )}
+                </CardTitle>
+                <div className="text-xs text-muted-foreground">{t("dragHint")}</div>
+              </CardHeader>
+              <CardContent className="min-h-0 flex-1 overflow-auto p-0">
+                {isDesktop && (
                   <ParticipantsList
                     participants={participants}
                     bracketId={selectedBracket.id}
@@ -688,16 +745,37 @@ export default function ManageTournamentPage({
                     onMoveParticipant={handleMoveParticipant}
                     onDeleteParticipant={handleDeleteParticipant}
                   />
-                </CardContent>
-              </Card>
-            </>
+                )}
+              </CardContent>
+            </Card>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-muted-foreground">
-              Select a bracket to manage
+            <div className="flex flex-1 items-center justify-center text-center text-muted-foreground">
+              {t("selectBracket")}
             </div>
           )}
         </div>
       </div>
+
+      {/* Participants on phones: same list in a bottom sheet (reorder is desktop-only, long-press opens actions). */}
+      {!isDesktop && selectedBracket && (
+        <Sheet open={participantsOpen} onOpenChange={setParticipantsOpen}>
+          <SheetContent side="bottom" className="p-0">
+            <SheetHeader className="border-b p-4 pr-10">
+              <SheetTitle className="text-base">
+                {t("participants")} <span className="font-normal text-muted-foreground">{participants.length}</span>
+              </SheetTitle>
+              <SheetDescription className="text-xs">{t("longPressHint")}</SheetDescription>
+            </SheetHeader>
+            <ParticipantsList
+              participants={participants}
+              bracketId={selectedBracket.id}
+              eligibleBrackets={brackets}
+              onMoveParticipant={handleMoveParticipant}
+              onDeleteParticipant={handleDeleteParticipant}
+            />
+          </SheetContent>
+        </Sheet>
+      )}
       <DragOverlay>
         {draggedParticipant && (
           <ParticipantsList participants={[draggedParticipant.participant]} bracketId={draggedParticipant.bracketId} />
@@ -728,7 +806,7 @@ export default function ManageTournamentPage({
         onClose={() => setShowCreateCategory(false)}
         onCreate={async (data) => {
           await createCategory(data);
-          toast.success("Category created");
+          toast.success(t("toast.categoryCreated"));
           setCategories(await getCategories());
         }}
       />

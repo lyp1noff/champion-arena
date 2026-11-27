@@ -1,7 +1,9 @@
 import React from "react";
 
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 
 import { Participant } from "@/lib/interfaces";
 
@@ -20,27 +22,25 @@ export default function DeleteParticipantDialog({
   isLoading = false,
   onConfirm,
 }: DeleteParticipantDialogProps) {
+  const t = useTranslations("Manage");
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogTitle>Delete Participant</DialogTitle>
-        <div className="space-y-4">
-          <div>
-            Are you sure you want to delete{" "}
-            <strong>
-              {participantToDelete?.first_name} {participantToDelete?.last_name}
-            </strong>
-            ? This action cannot be undone.
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={onConfirm} variant="destructive" className="flex-1" disabled={isLoading}>
-              {isLoading ? "Deleting..." : "Delete"}
-            </Button>
-            <Button onClick={onClose} variant="outline" className="flex-1" disabled={isLoading}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+      <DialogContent className="sm:max-w-md">
+        <DialogTitle>{t("deleteParticipant.title")}</DialogTitle>
+        <p className="text-sm">
+          {t.rich("deleteParticipant.text", {
+            name: `${participantToDelete?.last_name ?? ""} ${participantToDelete?.first_name ?? ""}`.trim(),
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
+        </p>
+        <DialogFooter>
+          <Button onClick={onClose} variant="outline" disabled={isLoading}>
+            {t("cancel")}
+          </Button>
+          <Button onClick={onConfirm} variant="destructive" disabled={isLoading}>
+            {isLoading ? t("deleting") : t("delete")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

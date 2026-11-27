@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { ChevronsUpDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -30,33 +32,42 @@ export default function DeleteBracketDialog({
   setBracketToTransfer,
   onConfirm,
 }: DeleteBracketDialogProps) {
+  const t = useTranslations("Manage.deleteBracket");
+  const tm = useTranslations("Manage");
   const [popoverOpen, setPopoverOpen] = useState(false);
   const selectedBracket = brackets.find((b) => b.id === bracketToTransfer?.id) || null;
   const filteredBrackets = bracketToDelete ? brackets.filter((b) => b.id !== bracketToDelete.id) : brackets;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogTitle>Delete Bracket</DialogTitle>
+      <DialogContent className="sm:max-w-md">
+        <DialogTitle>{t("title")}</DialogTitle>
+        {bracketToDelete && (
+          <DialogDescription>
+            {getBracketDisplayName(bracketToDelete.category, bracketToDelete.group_id)}
+          </DialogDescription>
+        )}
         {bracketToDelete && bracketToDelete.participants.length > 0 ? (
           <div className="space-y-4">
-            <div>This bracket has participants. Please select a bracket to transfer them to before deleting.</div>
+            <p className="text-sm">{t("hasParticipants", { count: bracketToDelete.participants.length })}</p>
             <div className="space-y-2">
-              <Label>Transfer to:</Label>
+              <Label>{t("transferTo")}</Label>
               <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between">
-                    {selectedBracket
-                      ? getBracketDisplayName(selectedBracket.category, selectedBracket.group_id)
-                      : "Select bracket"}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+                    <span className="truncate">
+                      {selectedBracket
+                        ? getBracketDisplayName(selectedBracket.category, selectedBracket.group_id)
+                        : tm("participant.selectBracket")}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                   <Command>
-                    <CommandInput placeholder="Search brackets..." />
+                    <CommandInput placeholder={tm("participant.searchBrackets")} />
                     <CommandList>
-                      <CommandEmpty>No bracket found.</CommandEmpty>
+                      <CommandEmpty>{tm("noBrackets")}</CommandEmpty>
                       <CommandGroup>
                         {filteredBrackets.map((bracket) => (
                           <CommandItem
@@ -67,18 +78,7 @@ export default function DeleteBracketDialog({
                               setPopoverOpen(false);
                             }}
                           >
-                            <div className="flex items-center gap-2">
-                              {/* <div
-                                className={`w-4 h-4 border rounded flex items-center justify-center ${transferTargetId === bracket.id ? "bg-primary border-primary" : "border-gray-300"}`}
-                              >
-                                {transferTargetId === bracket.id && (
-                                  <span className="w-3 h-3 text-white flex items-center justify-center">
-                                    <Check size={12} />
-                                  </span>
-                                )}
-                              </div> */}
-                              {getBracketDisplayName(bracket.category, bracket.group_id)}
-                            </div>
+                            {getBracketDisplayName(bracket.category, bracket.group_id)}
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -87,26 +87,26 @@ export default function DeleteBracketDialog({
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="flex gap-2">
-              <Button onClick={onConfirm} disabled={!bracketToTransfer} variant="destructive" className="flex-1">
-                Transfer & Delete
+            <DialogFooter>
+              <Button onClick={onClose} variant="outline">
+                {tm("cancel")}
               </Button>
-              <Button onClick={onClose} className="flex-1" variant="outline">
-                Cancel
+              <Button onClick={onConfirm} disabled={!bracketToTransfer} variant="destructive">
+                {t("transferAndDelete")}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         ) : (
           <div className="space-y-4">
-            <div>Are you sure you want to delete this empty bracket?</div>
-            <div className="flex gap-2">
-              <Button onClick={onConfirm} variant="destructive" className="flex-1">
-                Delete
+            <p className="text-sm">{t("confirmEmpty")}</p>
+            <DialogFooter>
+              <Button onClick={onClose} variant="outline">
+                {tm("cancel")}
               </Button>
-              <Button onClick={onClose} className="flex-1" variant="outline">
-                Cancel
+              <Button onClick={onConfirm} variant="destructive">
+                {tm("delete")}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         )}
       </DialogContent>

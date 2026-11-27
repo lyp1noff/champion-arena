@@ -492,5 +492,173 @@
       "registrationEndBeforeStart": "Кінець реєстрації не може бути раніше за її початок",
       "startBeforeRegistrationEnd": "Турнір має починатися після завершення реєстрації"
     }
+  },
+  "Manage": {
+    "brackets": "Сітки",
+    "newBracket": "Нова сітка",
+    "search": "Сітка, учасник або тренер",
+    "noBrackets": "Сіток не знайдено",
+    "selectBracket": "Оберіть сітку",
+    "backToList": "До списку сіток",
+    "participants": "Учасники",
+    "settings": "Налаштування сітки",
+    "viewOptions": "Вигляд",
+    "matchControl": "Керування поєдинками",
+    "showId": "Показувати ID",
+    "regenerate": "Перегенерувати",
+    "saveRegenerate": "Зберегти і перегенерувати",
+    "unsavedChanges": "не збережено",
+    "dragHint": "Перетягуйте, щоб змінити порядок. Правий клік — перенести або видалити.",
+    "longPressHint": "Утримуйте учасника, щоб перенести або видалити. Порядок змінюється на комп’ютері.",
+    "matchMeta": "Коло {round} · #{position}",
+    "tbd": "Очікується",
+    "start": "Почати",
+    "saveScore": "Зберегти рахунок",
+    "winner": "Перемога: {name}",
+    "edit": "Редагувати",
+    "delete": "Видалити",
+    "deleting": "Видалення...",
+    "cancel": "Скасувати",
+    "save": "Зберегти",
+    "actions": "Дії",
+    "bracketType": {
+      "single_elimination": "Олімпійська",
+      "round_robin": "Колова"
+    },
+    "bracketStatus": {
+      "pending": "Очікує",
+      "started": "Триває",
+      "finished": "Завершена"
+    },
+    "matchStatus": {
+      "not_started": "не розпочато",
+      "started": "триває",
+      "finished": "завершено"
+    },
+    "bracketForm": {
+      "createTitle": "Нова сітка",
+      "editTitle": "Налаштування сітки",
+      "category": "Категорія",
+      "selectCategory": "Оберіть категорію",
+      "searchCategories": "Пошук категорії...",
+      "noCategories": "Категорій не знайдено",
+      "createCategory": "Нова категорія",
+      "group": "Група",
+      "type": "Тип сітки",
+      "selectType": "Оберіть тип",
+      "create": "Створити сітку",
+      "errors": {
+        "category": "Оберіть категорію",
+        "group": "Група — щонайменше 1"
+      }
+    },
+    "categoryForm": {
+      "title": "Нова категорія",
+      "name": "Назва",
+      "namePlaceholder": "напр., Юнаки 12–13 кумите",
+      "minAge": "Вік від",
+      "maxAge": "Вік до",
+      "gender": "Стать",
+      "selectGender": "Оберіть стать",
+      "male": "Чоловіча",
+      "female": "Жіноча",
+      "create": "Створити",
+      "errors": {
+        "name": "Вкажіть назву",
+        "minAge": "Вік — щонайменше 1",
+        "maxAge": "Вік — щонайменше 1",
+        "ageRange": "«Вік до» не може бути меншим за «Вік від»"
+      }
+    },
+    "deleteBracket": {
+      "title": "Видалити сітку",
+      "hasParticipants": "У сітці {count, plural, one {# учасник} few {# учасники} other {# учасників}}. Оберіть сітку, куди їх перенести.",
+      "transferTo": "Перенести до",
+      "transferAndDelete": "Перенести і видалити",
+      "confirmEmpty": "Сітка порожня. Видалити її?"
+    },
+    "deleteParticipant": {
+      "title": "Видалити учасника",
+      "text": "Видалити <strong>{name}</strong> із сітки? Цю дію не можна скасувати."
+    },
+    "unsaved": {
+      "title": "Незбережені зміни",
+      "text": "Порядок учасників змінено, але не збережено. Скасувати зміни і перейти?",
+      "discard": "Скасувати зміни"
+    },
+    "participant": {
+      "selectBracket": "Оберіть сітку",
+      "searchBrackets": "Пошук сітки...",
+      "move": "Перенести"
+    },
+    "toast": {
+      "matchStarted": "Поєдинок розпочато",
+      "matchStartError": "Не вдалося розпочати поєдинок",
+      "scoresUpdated": "Рахунок збережено",
+      "scoresError": "Не вдалося зберегти рахунок",
+      "matchFinished": "Поєдинок завершено",
+      "matchFinishError": "Не вдалося завершити поєдинок",
+      "noBracket": "Сітку не обрано",
+      "saved": "Сітку збережено і перегенеровано",
+      "saveError": "Не вдалося зберегти сітку",
+      "created": "Сітку створено",
+      "createError": "Не вдалося створити сітку",
+      "regenerated": "Сітку перегенеровано",
+      "regenerateError": "Не вдалося перегенерувати сітку",
+      "deleted": "Сітку видалено",
+      "deleteError": "Не вдалося видалити сітку",
+      "moved": "Учасника перенесено: {bracket}",
+      "moveError": "Не вдалося перенести учасника",
+      "participantDeleted": "Учасника видалено",
+      "participantDeleteError": "Не вдалося видалити учасника",
+      "categoryCreated": "Категорію створено",
+      "loadBracketsError": "Не вдалося завантажити сітки",
+      "loadMatchesError": "Не вдалося завантажити поєдинки",
+      "bracketSaved": "Сітку збережено"
+    }
+  },
+  "Timetable": {
+    "hint": "Перетягуйте сітки й записи між татамі на комп’ютері. На телефоні змінюйте день і татамі через ✎.",
+    "days": "Днів",
+    "tatamis": "Татамі",
+    "addEntry": "Додати запис",
+    "save": "Зберегти розклад",
+    "unscheduled": "Не в розкладі",
+    "allScheduled": "Усі сітки в розкладі.",
+    "day": "День {day}",
+    "tatami": "Татамі {tatami}",
+    "dropHere": "Відпустіть тут",
+    "participants": "{count, plural, one {# учасник} few {# учасники} other {# учасників}}",
+    "bracketType": {
+      "single_elimination": "Олімпійська",
+      "round_robin": "Колова"
+    },
+    "entryType": {
+      "bracket": "Сітка",
+      "break": "Перерва",
+      "custom": "Інше"
+    },
+    "createTitle": "Новий запис",
+    "editTitle": "Редагувати запис",
+    "type": "Тип",
+    "selectType": "Оберіть тип",
+    "selectBracket": "Оберіть сітку",
+    "title": "Назва",
+    "notes": "Примітка",
+    "dayLabel": "День",
+    "tatamiLabel": "Татамі",
+    "start": "Початок",
+    "end": "Кінець",
+    "cancel": "Скасувати",
+    "create": "Додати",
+    "apply": "Застосувати",
+    "delete": "Видалити",
+    "unknownBracket": "Невідома сітка",
+    "loadError": "Не вдалося завантажити розклад",
+    "dayTatamiError": "День і татамі — щонайменше 1",
+    "orderError": "День, татамі й порядок — щонайменше 1",
+    "added": "Запис додано. Не забудьте зберегти розклад.",
+    "saved": "Розклад збережено",
+    "saveError": "Не вдалося зберегти розклад"
   }
 }

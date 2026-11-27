@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 
 import { toast } from "sonner";
@@ -15,6 +16,7 @@ import ManageTournamentPage from "./ManageTournamentPage";
 export default function Page() {
   const { id } = useParams();
   const tournamentId = Number(id);
+  const t = useTranslations("Manage.toast");
 
   const [brackets, setBrackets] = useState<Bracket[]>([]);
   const [bracketMatches, setBracketMatches] = useState<BracketMatches>();
@@ -26,7 +28,7 @@ export default function Page() {
       .then(setBrackets)
       .catch((err) => {
         console.error(err);
-        toast.error("Failed to fetch brackets");
+        toast.error(t("loadBracketsError"));
       });
   }, [tournamentId]);
 
@@ -36,7 +38,7 @@ export default function Page() {
       const matches = await getBracketMatchesById(bracketId);
       setBracketMatches(matches);
     } catch {
-      toast.error("Failed to fetch matches");
+      toast.error(t("loadMatchesError"));
     } finally {
       setLoading(false);
     }
@@ -72,10 +74,10 @@ export default function Page() {
         category_id: updated.category_id ? parseInt(updated.category_id) : undefined,
       };
       await updateBracket(updated.id, formatted);
-      toast.success("Bracket saved");
+      toast.success(t("bracketSaved"));
       await refreshBracketsAndSelect(updated.id);
     } catch {
-      toast.error("Failed to save bracket");
+      toast.error(t("saveError"));
     } finally {
       setLoading(false);
     }

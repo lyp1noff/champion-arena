@@ -492,5 +492,173 @@
       "registrationEndBeforeStart": "Registration end cannot be before its start",
       "startBeforeRegistrationEnd": "The tournament must start after registration ends"
     }
+  },
+  "Manage": {
+    "brackets": "Brackets",
+    "newBracket": "New bracket",
+    "search": "Bracket, participant or coach",
+    "noBrackets": "No brackets found",
+    "selectBracket": "Select a bracket",
+    "backToList": "Back to brackets",
+    "participants": "Participants",
+    "settings": "Bracket settings",
+    "viewOptions": "View",
+    "matchControl": "Match control",
+    "showId": "Show ID",
+    "regenerate": "Regenerate",
+    "saveRegenerate": "Save and regenerate",
+    "unsavedChanges": "unsaved",
+    "dragHint": "Drag to reorder. Right-click to move or delete.",
+    "longPressHint": "Press and hold a participant to move or delete. Reordering works on a computer.",
+    "matchMeta": "Round {round} · #{position}",
+    "tbd": "TBD",
+    "start": "Start",
+    "saveScore": "Save score",
+    "winner": "Winner: {name}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "cancel": "Cancel",
+    "save": "Save",
+    "actions": "Actions",
+    "bracketType": {
+      "single_elimination": "Single elimination",
+      "round_robin": "Round robin"
+    },
+    "bracketStatus": {
+      "pending": "Pending",
+      "started": "In progress",
+      "finished": "Finished"
+    },
+    "matchStatus": {
+      "not_started": "not started",
+      "started": "in progress",
+      "finished": "finished"
+    },
+    "bracketForm": {
+      "createTitle": "New bracket",
+      "editTitle": "Bracket settings",
+      "category": "Category",
+      "selectCategory": "Select a category",
+      "searchCategories": "Search categories...",
+      "noCategories": "No categories found",
+      "createCategory": "New category",
+      "group": "Group",
+      "type": "Bracket type",
+      "selectType": "Select a type",
+      "create": "Create bracket",
+      "errors": {
+        "category": "Select a category",
+        "group": "Group must be at least 1"
+      }
+    },
+    "categoryForm": {
+      "title": "New category",
+      "name": "Name",
+      "namePlaceholder": "e.g. Boys 12–13 kumite",
+      "minAge": "Min age",
+      "maxAge": "Max age",
+      "gender": "Gender",
+      "selectGender": "Select gender",
+      "male": "Male",
+      "female": "Female",
+      "create": "Create",
+      "errors": {
+        "name": "Name is required",
+        "minAge": "Age must be at least 1",
+        "maxAge": "Age must be at least 1",
+        "ageRange": "Max age cannot be below min age"
+      }
+    },
+    "deleteBracket": {
+      "title": "Delete bracket",
+      "hasParticipants": "This bracket has {count, plural, one {# participant} other {# participants}}. Choose where to move them.",
+      "transferTo": "Move to",
+      "transferAndDelete": "Move and delete",
+      "confirmEmpty": "The bracket is empty. Delete it?"
+    },
+    "deleteParticipant": {
+      "title": "Delete participant",
+      "text": "Remove <strong>{name}</strong> from the bracket? This cannot be undone."
+    },
+    "unsaved": {
+      "title": "Unsaved changes",
+      "text": "The participant order changed but is not saved. Discard the changes and switch?",
+      "discard": "Discard changes"
+    },
+    "participant": {
+      "selectBracket": "Select a bracket",
+      "searchBrackets": "Search brackets...",
+      "move": "Move"
+    },
+    "toast": {
+      "matchStarted": "Match started",
+      "matchStartError": "Could not start the match",
+      "scoresUpdated": "Score saved",
+      "scoresError": "Could not save the score",
+      "matchFinished": "Match finished",
+      "matchFinishError": "Could not finish the match",
+      "noBracket": "No bracket selected",
+      "saved": "Bracket saved and regenerated",
+      "saveError": "Could not save the bracket",
+      "created": "Bracket created",
+      "createError": "Could not create the bracket",
+      "regenerated": "Bracket regenerated",
+      "regenerateError": "Could not regenerate the bracket",
+      "deleted": "Bracket deleted",
+      "deleteError": "Could not delete the bracket",
+      "moved": "Participant moved to {bracket}",
+      "moveError": "Could not move the participant",
+      "participantDeleted": "Participant deleted",
+      "participantDeleteError": "Could not delete the participant",
+      "categoryCreated": "Category created",
+      "loadBracketsError": "Could not load brackets",
+      "loadMatchesError": "Could not load matches",
+      "bracketSaved": "Bracket saved"
+    }
+  },
+  "Timetable": {
+    "hint": "Drag brackets and entries between tatamis on a computer. On a phone, change day and tatami with ✎.",
+    "days": "Days",
+    "tatamis": "Tatamis",
+    "addEntry": "Add entry",
+    "save": "Save timetable",
+    "unscheduled": "Not scheduled",
+    "allScheduled": "All brackets are scheduled.",
+    "day": "Day {day}",
+    "tatami": "Tatami {tatami}",
+    "dropHere": "Drop here",
+    "participants": "{count, plural, one {# participant} other {# participants}}",
+    "bracketType": {
+      "single_elimination": "Single elimination",
+      "round_robin": "Round robin"
+    },
+    "entryType": {
+      "bracket": "Bracket",
+      "break": "Break",
+      "custom": "Other"
+    },
+    "createTitle": "New entry",
+    "editTitle": "Edit entry",
+    "type": "Type",
+    "selectType": "Select a type",
+    "selectBracket": "Select a bracket",
+    "title": "Title",
+    "notes": "Notes",
+    "dayLabel": "Day",
+    "tatamiLabel": "Tatami",
+    "start": "Start",
+    "end": "End",
+    "cancel": "Cancel",
+    "create": "Add",
+    "apply": "Apply",
+    "delete": "Delete",
+    "unknownBracket": "Unknown bracket",
+    "loadError": "Could not load the timetable",
+    "dayTatamiError": "Day and tatami must be at least 1",
+    "orderError": "Day, tatami and order must be at least 1",
+    "added": "Entry added. Remember to save the timetable.",
+    "saved": "Timetable saved",
+    "saveError": "Could not save the timetable"
   }
 }

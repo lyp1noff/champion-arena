@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 
 import {
@@ -20,7 +21,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -46,8 +47,11 @@ function buildColumnKey(day: number, tatami: number) {
   return `${day}-${tatami}`;
 }
 
-function getBracketTypeLabel(type: string) {
-  return type === "round_robin" ? "Round Robin" : "Single Elim";
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+function bracketSummary(bracket: Bracket, t: Translate) {
+  const type = t(`bracketType.${bracket.type === "round_robin" ? "round_robin" : "single_elimination"}`);
+  return `${type} · ${t("participants", { count: bracket.participants.length })}`;
 }
 
 function parsePositiveInt(value: string, fallback = 1): number {
@@ -61,6 +65,7 @@ const SHOW_OVERLAY_FOR_POOL = true;
 export default function TimetablePage() {
   const { id } = useParams();
   const tournamentId = Number(id);
+  const t = useTranslations("Timetable");
 
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [brackets, setBrackets] = useState<Bracket[]>([]);
@@ -111,7 +116,7 @@ export default function TimetablePage() {
         setDayCount(maxDay);
         setTatamiCount(maxTatami);
       })
-      .catch(() => toast.error("Failed to load timetable"));
+      .catch(() => toast.error(t("loadError")));
   }, [tournamentId]);
 
   const bracketMap = useMemo(() => {
@@ -355,7 +360,7 @@ export default function TimetablePage() {
 
   const handleCreate = async () => {
     if (createPayload.day < 1 || createPayload.tatami < 1) {
-      toast.error("Day and Tatami must be at least 1");
+      toast.error(t("dayTatamiError"));
       return;
     }
 
@@ -385,12 +390,12 @@ export default function TimetablePage() {
 
     setEntries((prev) => [...prev, newEntry]);
     setOpenDialog(false);
-    toast.success("Entry added locally");
+    toast.success(t("added"));
   };
 
   const handleSaveTimes = async () => {
     if (entries.some((entry) => entry.day < 1 || entry.tatami < 1 || entry.order_index < 1)) {
-      toast.error("Day, Tatami and order must be at least 1");
+      toast.error(t("orderError"));
       return;
     }
 
@@ -408,9 +413,9 @@ export default function TimetablePage() {
       }));
       const refreshed = await replaceTournamentTimetable(tournamentId, payload);
       setEntries(refreshed);
-      toast.success("Changes saved");
+      toast.success(t("saved"));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save changes";
+      const message = err instanceof Error ? err.message : t("saveError");
       toast.error(message);
     }
   };
@@ -432,7 +437,7 @@ export default function TimetablePage() {
   const handleEditSave = () => {
     if (!editEntry) return;
     if (editPayload.day < 1 || editPayload.tatami < 1) {
-      toast.error("Day and Tatami must be at least 1");
+      toast.error(t("dayTatamiError"));
       return;
     }
     setEntries((prev) =>
@@ -458,15 +463,12 @@ export default function TimetablePage() {
   };
 
   return (
-    <div className="h-full flex-1 flex-col gap-8 p-4 md:flex md:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold">Timetable</h1>
-          <p className="text-sm text-muted-foreground">Drag and drop entries to reorder or move between tatamis.</p>
-        </div>
+    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <p className="max-w-xl text-sm text-muted-foreground">{t("hint")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <Label htmlFor="days-count">Days</Label>
+            <Label htmlFor="days-count">{t("days")}</Label>
             <Input
               id="days-count"
               className="w-20"
@@ -477,7 +479,7 @@ export default function TimetablePage() {
             />
           </div>
           <div className="flex items-center gap-2">
-            <Label htmlFor="tatamis-count">Tatamis</Label>
+            <Label htmlFor="tatamis-count">{t("tatamis")}</Label>
             <Input
               id="tatamis-count"
               className="w-20"
@@ -487,9 +489,13 @@ export default function TimetablePage() {
               onChange={(event) => setTatamiCount(parsePositiveInt(event.target.value))}
             />
           </div>
-          <Button onClick={() => setOpenDialog(true)}>Add Entry</Button>
-          <Button variant="outline" onClick={handleSaveTimes}>
-            Save changes
+          <Button variant="outline" onClick={() => setOpenDialog(true)}>
+            <Plus className="h-4 w-4" />
+            {t("addEntry")}
+          </Button>
+          <Button onClick={handleSaveTimes}>
+            <Save className="h-4 w-4" />
+            {t("save")}
           </Button>
         </div>
       </div>
@@ -511,34 +517,36 @@ export default function TimetablePage() {
               <div className="text-sm font-medium">
                 {getBracketDisplayName(activePoolBracket.category, activePoolBracket.group_id)}
               </div>
-              <div className="text-xs text-muted-foreground">
-                {getBracketTypeLabel(activePoolBracket.type)} • {activePoolBracket.participants.length} people
-              </div>
+              <div className="text-xs text-muted-foreground">{bracketSummary(activePoolBracket, t)}</div>
             </div>
           </DragOverlay>
         ) : null}
         <Card className="overflow-visible">
-          <CardHeader>
-            <CardTitle>Unscheduled Brackets</CardTitle>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-base">
+              {t("unscheduled")} <span className="font-normal text-muted-foreground">{unscheduledBrackets.length}</span>
+            </CardTitle>
           </CardHeader>
-          <CardContent className="overflow-visible flex flex-wrap gap-2">
+          <CardContent className="flex max-h-64 flex-wrap gap-2 overflow-y-auto p-4 pt-0 lg:max-h-none lg:overflow-visible">
             {unscheduledBrackets.length === 0 && (
-              <span className="text-sm text-muted-foreground">All brackets are scheduled.</span>
+              <span className="text-sm text-muted-foreground">{t("allScheduled")}</span>
             )}
             {unscheduledBrackets.map((bracket) => (
-              <DraggableBracketChip key={bracket.id} bracket={bracket} />
+              <DraggableBracketChip key={bracket.id} bracket={bracket} summary={bracketSummary(bracket, t)} />
             ))}
           </CardContent>
         </Card>
 
         <Tabs value={String(selectedDay)} onValueChange={(value) => setSelectedDay(Number(value))}>
-          <TabsList>
-            {dayOptions.map((day) => (
-              <TabsTrigger key={day} value={String(day)}>
-                Day {day}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <TabsList>
+              {dayOptions.map((day) => (
+                <TabsTrigger key={day} value={String(day)}>
+                  {t("day", { day })}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
           {dayOptions.map((day) => (
             <TabsContent key={day} value={String(day)}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -550,11 +558,11 @@ export default function TimetablePage() {
                   const previewBracket = previewForColumn ? bracketMap.get(previewForColumn.bracketId) : undefined;
                   return (
                     <DroppableColumn key={columnKey} id={`column-${columnKey}`}>
-                      <Card className="min-h-[320px]">
-                        <CardHeader>
-                          <CardTitle>Tatami {tatami}</CardTitle>
+                      <Card className="min-h-40 lg:min-h-[320px]">
+                        <CardHeader className="p-4 pb-2">
+                          <CardTitle className="text-base">{t("tatami", { tatami })}</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
+                        <CardContent className="flex flex-col gap-3 p-4 pt-0">
                           <SortableContext
                             items={columnEntries.map((entry) => entry.id)}
                             strategy={verticalListSortingStrategy}
@@ -565,12 +573,13 @@ export default function TimetablePage() {
                                   <div className="rounded-md border border-dashed border-primary/60 bg-primary/5 p-3 text-sm">
                                     {previewBracket
                                       ? `${getBracketDisplayName(previewBracket.category, previewBracket.group_id)}`
-                                      : "Drop here"}
+                                      : t("dropHere")}
                                   </div>
                                 )}
                                 <TimetableItem
                                   entry={entry}
                                   bracket={entry.bracket_id ? bracketMap.get(entry.bracket_id) : undefined}
+                                  t={t}
                                   onDelete={handleDelete}
                                   onEdit={handleEditOpen}
                                   setEntries={setEntries}
@@ -581,7 +590,7 @@ export default function TimetablePage() {
                               <div className="rounded-md border border-dashed border-primary/60 bg-primary/5 p-3 text-sm">
                                 {previewBracket
                                   ? `${getBracketDisplayName(previewBracket.category, previewBracket.group_id)}`
-                                  : "Drop here"}
+                                  : t("dropHere")}
                               </div>
                             )}
                           </SortableContext>
@@ -599,11 +608,11 @@ export default function TimetablePage() {
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create timetable entry</DialogTitle>
+            <DialogTitle>{t("createTitle")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label>Type</Label>
+              <Label>{t("type")}</Label>
               <Select
                 value={createPayload.entry_type}
                 onValueChange={(value: TimetableEntryType) =>
@@ -611,30 +620,29 @@ export default function TimetablePage() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
+                  <SelectValue placeholder={t("selectType")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="bracket">Bracket</SelectItem>
-                  <SelectItem value="break">Break</SelectItem>
-                  <SelectItem value="custom">Custom</SelectItem>
+                  <SelectItem value="bracket">{t("entryType.bracket")}</SelectItem>
+                  <SelectItem value="break">{t("entryType.break")}</SelectItem>
+                  <SelectItem value="custom">{t("entryType.custom")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {createPayload.entry_type === "bracket" && (
               <div className="grid gap-2">
-                <Label>Bracket</Label>
+                <Label>{t("entryType.bracket")}</Label>
                 <Select
                   value={createPayload.bracket_id ? String(createPayload.bracket_id) : ""}
                   onValueChange={(value) => setCreatePayload((prev) => ({ ...prev, bracket_id: Number(value) }))}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select bracket" />
+                    <SelectValue placeholder={t("selectBracket")} />
                   </SelectTrigger>
                   <SelectContent>
                     {unscheduledBrackets.map((bracket) => (
                       <SelectItem key={bracket.id} value={String(bracket.id)}>
-                        {getBracketDisplayName(bracket.category, bracket.group_id)} • {bracket.participants.length} •{" "}
-                        {getBracketTypeLabel(bracket.type)}
+                        {getBracketDisplayName(bracket.category, bracket.group_id)} · {bracketSummary(bracket, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -643,7 +651,7 @@ export default function TimetablePage() {
             )}
             {createPayload.entry_type !== "bracket" && (
               <div className="grid gap-2">
-                <Label>Title</Label>
+                <Label>{t("title")}</Label>
                 <Input
                   value={createPayload.title}
                   onChange={(event) => setCreatePayload((prev) => ({ ...prev, title: event.target.value }))}
@@ -652,7 +660,7 @@ export default function TimetablePage() {
             )}
             <div className="grid grid-cols-2 gap-2">
               <div className="grid gap-2">
-                <Label>Day</Label>
+                <Label>{t("dayLabel")}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -663,7 +671,7 @@ export default function TimetablePage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Tatami</Label>
+                <Label>{t("tatamiLabel")}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -676,7 +684,7 @@ export default function TimetablePage() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="grid gap-2">
-                <Label>Start time</Label>
+                <Label>{t("start")}</Label>
                 <Input
                   type="time"
                   value={createPayload.start_time}
@@ -684,7 +692,7 @@ export default function TimetablePage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label>End time</Label>
+                <Label>{t("end")}</Label>
                 <Input
                   type="time"
                   value={createPayload.end_time}
@@ -693,7 +701,7 @@ export default function TimetablePage() {
               </div>
             </div>
             <div className="grid gap-2">
-              <Label>Notes</Label>
+              <Label>{t("notes")}</Label>
               <Input
                 value={createPayload.notes}
                 onChange={(event) => setCreatePayload((prev) => ({ ...prev, notes: event.target.value }))}
@@ -702,9 +710,9 @@ export default function TimetablePage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenDialog(false)}>
-              Cancel
+              {t("cancel")}
             </Button>
-            <Button onClick={handleCreate}>Create</Button>
+            <Button onClick={handleCreate}>{t("create")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -712,12 +720,12 @@ export default function TimetablePage() {
       <Dialog open={!!editEntry} onOpenChange={(open) => (!open ? setEditEntry(null) : null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit entry</DialogTitle>
+            <DialogTitle>{t("editTitle")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid grid-cols-2 gap-2">
               <div className="grid gap-2">
-                <Label>Day</Label>
+                <Label>{t("dayLabel")}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -728,7 +736,7 @@ export default function TimetablePage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Tatami</Label>
+                <Label>{t("tatamiLabel")}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -742,14 +750,14 @@ export default function TimetablePage() {
             {(editEntry?.entry_type === "custom" || editEntry?.entry_type === "break") && (
               <>
                 <div className="grid gap-2">
-                  <Label>Title</Label>
+                  <Label>{t("title")}</Label>
                   <Input
                     value={editPayload.title}
                     onChange={(event) => setEditPayload((prev) => ({ ...prev, title: event.target.value }))}
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>Notes</Label>
+                  <Label>{t("notes")}</Label>
                   <Input
                     value={editPayload.notes}
                     onChange={(event) => setEditPayload((prev) => ({ ...prev, notes: event.target.value }))}
@@ -760,9 +768,9 @@ export default function TimetablePage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditEntry(null)}>
-              Cancel
+              {t("cancel")}
             </Button>
-            <Button onClick={handleEditSave}>Save</Button>
+            <Button onClick={handleEditSave}>{t("apply")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -776,9 +784,11 @@ function TimetableItem({
   onDelete,
   onEdit,
   setEntries,
+  t,
 }: {
   entry: TimetableEntry;
   bracket?: Bracket;
+  t: Translate;
   onDelete: (id: number) => void;
   onEdit: (entry: TimetableEntry) => void;
   setEntries: Dispatch<SetStateAction<TimetableEntry[]>>;
@@ -797,8 +807,8 @@ function TimetableItem({
     entry.entry_type === "bracket"
       ? bracket
         ? getBracketDisplayName(bracket.category, bracket.group_id)
-        : "Unknown bracket"
-      : (entry.title ?? "Custom entry");
+        : t("unknownBracket")
+      : (entry.title ?? t(`entryType.${entry.entry_type}`));
 
   return (
     <Card ref={setNodeRef} style={style} {...attributes} {...listeners} className="border border-muted-foreground/20">
@@ -808,14 +818,15 @@ function TimetableItem({
             <div className="text-sm font-semibold">{title}</div>
             <div className="text-xs text-muted-foreground">
               {entry.entry_type === "bracket" && bracket
-                ? `${getBracketTypeLabel(bracket.type)} • ${bracket.participants.length} people`
-                : entry.entry_type}
+                ? bracketSummary(bracket, t)
+                : t(`entryType.${entry.entry_type}`)}
             </div>
           </div>
           <div className="flex items-center gap-1">
             <Button
               size="icon"
               variant="ghost"
+              aria-label={t("editTitle")}
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(entry);
@@ -826,6 +837,7 @@ function TimetableItem({
             <Button
               size="icon"
               variant="ghost"
+              aria-label={t("delete")}
               onClick={(event) => {
                 event.stopPropagation();
                 onDelete(entry.id);
@@ -837,7 +849,7 @@ function TimetableItem({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1">
-            <Label>Start</Label>
+            <Label>{t("start")}</Label>
             <Input
               type="time"
               value={entry.start_time.slice(0, 5)}
@@ -851,7 +863,7 @@ function TimetableItem({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label>End</Label>
+            <Label>{t("end")}</Label>
             <Input
               type="time"
               value={entry.end_time.slice(0, 5)}
@@ -869,7 +881,7 @@ function TimetableItem({
   );
 }
 
-function DraggableBracketChip({ bracket }: { bracket: Bracket }) {
+function DraggableBracketChip({ bracket, summary }: { bracket: Bracket; summary: string }) {
   const id = `pool-${bracket.id}`;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id });
   const style = {
@@ -888,9 +900,7 @@ function DraggableBracketChip({ bracket }: { bracket: Bracket }) {
       className="select-none rounded-md border bg-background px-3 py-2 text-left cursor-grab active:cursor-grabbing"
     >
       <div className="text-sm font-medium">{getBracketDisplayName(bracket.category, bracket.group_id)}</div>
-      <div className="text-xs text-muted-foreground">
-        {getBracketTypeLabel(bracket.type)} • {bracket.participants.length} people
-      </div>
+      <div className="text-xs text-muted-foreground">{summary}</div>
     </div>
   );
 }
@@ -898,7 +908,7 @@ function DraggableBracketChip({ bracket }: { bracket: Bracket }) {
 function DroppableColumn({ id, children }: { id: string; children: ReactNode }) {
   const { setNodeRef } = useDroppable({ id });
   return (
-    <div ref={setNodeRef} className="min-h-[320px]">
+    <div ref={setNodeRef} className="min-h-40 lg:min-h-[320px]">
       {children}
     </div>
   );

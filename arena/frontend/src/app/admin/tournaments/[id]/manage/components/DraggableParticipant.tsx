@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 
+import { useTranslations } from "next-intl";
+
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronsUpDown, GripVertical } from "lucide-react";
@@ -46,6 +48,7 @@ export default function DraggableParticipant({
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const t = useTranslations("Manage");
   const [selectedBracket, setSelectedBracket] = useState<Bracket | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
@@ -75,7 +78,7 @@ export default function DraggableParticipant({
           </Badge>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-72">
+      <ContextMenuContent className="w-72 max-w-[calc(100vw-2rem)]">
         <div className="px-2 pt-2 pb-1">
           <ParticipantMiniCard participant={participant} />
         </div>
@@ -84,17 +87,19 @@ export default function DraggableParticipant({
           <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
             <PopoverTrigger asChild>
               <Button variant="outline" role="combobox" size="sm" className="w-full justify-between">
-                {selectedBracket
-                  ? getBracketDisplayName(selectedBracket.category, selectedBracket.group_id)
-                  : "Select bracket"}
-                <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+                <span className="truncate">
+                  {selectedBracket
+                    ? getBracketDisplayName(selectedBracket.category, selectedBracket.group_id)
+                    : t("participant.selectBracket")}
+                </span>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-full p-0">
+            <PopoverContent className="w-72 p-0">
               <Command>
-                <CommandInput placeholder="Search brackets..." />
+                <CommandInput placeholder={t("participant.searchBrackets")} />
                 <CommandList>
-                  <CommandEmpty>No bracket found.</CommandEmpty>
+                  <CommandEmpty>{t("noBrackets")}</CommandEmpty>
                   <CommandGroup>
                     {filteredBrackets.map((bracket) => (
                       <CommandItem
@@ -105,18 +110,7 @@ export default function DraggableParticipant({
                           setPopoverOpen(false);
                         }}
                       >
-                        <div className="flex items-center gap-2">
-                          {/* <div
-                            className={`w-4 h-4 border rounded flex items-center justify-center ${selectedBracket?.id === bracket.id ? "bg-primary border-primary" : "border-gray-300"}`}
-                          >
-                            {selectedBracket?.id === bracket.id && (
-                              <span className="w-3 h-3 text-white flex items-center justify-center">
-                                <Check size={12} />
-                              </span>
-                            )}
-                          </div> */}
-                          {getBracketDisplayName(bracket.category, bracket.group_id)}
-                        </div>
+                        {getBracketDisplayName(bracket.category, bracket.group_id)}
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -135,7 +129,7 @@ export default function DraggableParticipant({
               }
             }}
           >
-            Move
+            {t("participant.move")}
           </Button>
         </div>
         <div className="flex items-center gap-2 px-2 pb-2">
@@ -149,7 +143,7 @@ export default function DraggableParticipant({
               }
             }}
           >
-            Delete
+            {t("delete")}
           </Button>
         </div>
       </ContextMenuContent>
