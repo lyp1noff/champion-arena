@@ -166,7 +166,28 @@
     "createTitle": "Новый турнир",
     "exportLoading": "Готовим файл...",
     "exportDone": "Файл готов",
-    "exportError": "Не удалось экспортировать: {error}"
+    "exportError": "Не удалось экспортировать: {error}",
+    "columns": {
+      "name": "Название",
+      "date": "Дата",
+      "status": "Статус"
+    },
+    "status": {
+      "draft": "Черновик",
+      "upcoming": "Предстоящий",
+      "started": "Идёт",
+      "finished": "Завершён"
+    },
+    "deleted": "Турнир удалён",
+    "deleteError": "Не удалось удалить: {error}",
+    "started": "Турнир начат",
+    "startError": "Не удалось начать турнир",
+    "statusUpdated": "Статус изменён: {status}",
+    "statusError": "Не удалось изменить статус",
+    "actionsMenu": "Действия",
+    "publish": "Опубликовать",
+    "start": "Начать турнир",
+    "finish": "Завершить турнир"
   },
   "AdminAthletes": {
     "deleteConfirmTitle": "Удалить атлета",
@@ -179,13 +200,26 @@
     "create": "Добавить спортсмена",
     "createTitle": "Новый спортсмен",
     "searchAthlete": "Поиск спортсмена...",
-    "searchCoach": "Поиск тренера..."
+    "searchCoach": "Поиск тренера...",
+    "columns": {
+      "name": "Спортсмен",
+      "gender": "Пол",
+      "age": "Возраст",
+      "coaches": "Тренеры"
+    },
+    "gender": {
+      "male": "Муж.",
+      "female": "Жен."
+    },
+    "deleted": "Спортсмен удалён",
+    "deleteError": "Не удалось удалить: {error}",
+    "actionsMenu": "Действия",
+    "editTitle": "Редактировать спортсмена"
   },
   "DataTable": {
     "totalRecords": "Всего записей",
     "noData": "Нет доступных данных",
     "of": "из",
-    "rowsSelected": "выбрано строк",
     "rowsPerPage": "Строк на странице",
     "page": "Страница",
     "firstPage": "Перейти на первую страницу",
@@ -403,5 +437,60 @@
     "timetable": "Расписание",
     "reports": "Выписки",
     "allTournaments": "Все турниры"
+  },
+  "AthleteForm": {
+    "lastName": "Фамилия",
+    "firstName": "Имя",
+    "gender": "Пол",
+    "selectGender": "Выберите пол",
+    "male": "Мужской",
+    "female": "Женский",
+    "birthDate": "Дата рождения",
+    "coaches": "Тренеры",
+    "selectCoaches": "Выберите тренеров",
+    "coachesSelected": "Выбрано тренеров: {count}",
+    "searchCoaches": "Поиск тренеров...",
+    "noCoaches": "Тренеры не найдены",
+    "cancel": "Отмена",
+    "create": "Добавить спортсмена",
+    "save": "Сохранить",
+    "created": "Спортсмен добавлен",
+    "updated": "Изменения сохранены",
+    "saveError": "Не удалось сохранить спортсмена",
+    "loadError": "Не удалось загрузить данные спортсмена",
+    "loadCoachesError": "Не удалось загрузить тренеров",
+    "errors": {
+      "lastName": "Фамилия — минимум 2 символа",
+      "firstName": "Имя — минимум 2 символа",
+      "gender": "Выберите пол",
+      "birthDate": "Укажите дату рождения"
+    }
+  },
+  "TournamentForm": {
+    "name": "Название турнира",
+    "location": "Место проведения",
+    "dates": "Даты турнира",
+    "registrationDates": "Регистрация",
+    "selectDates": "Выберите даты",
+    "image": "Изображение турнира",
+    "imageHint": "Рекомендуемый размер: 800×600 px.",
+    "structureFile": "Файл структуры сеток (*.cbr)",
+    "cancel": "Отмена",
+    "create": "Создать турнир",
+    "save": "Сохранить",
+    "created": "Турнир создан",
+    "updated": "Изменения сохранены",
+    "structureImported": "Файл структуры импортирован",
+    "saveError": "Не удалось сохранить турнир",
+    "loadError": "Не удалось загрузить данные турнира",
+    "errors": {
+      "name": "Название — минимум 3 символа",
+      "location": "Место — минимум 3 символа",
+      "dates": "Укажите даты турнира",
+      "registrationDates": "Укажите даты регистрации",
+      "endBeforeStart": "Конец не может быть раньше начала",
+      "registrationEndBeforeStart": "Конец регистрации не может быть раньше её начала",
+      "startBeforeRegistrationEnd": "Турнир должен начинаться после окончания регистрации"
+    }
   }
 }

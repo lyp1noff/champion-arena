@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { useTranslations } from "next-intl";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -20,13 +22,23 @@ import { getCoaches } from "@/lib/api/api";
 import { createAthlete, getAthleteById, updateAthlete } from "@/lib/api/athletes";
 import { Athlete, Coach } from "@/lib/interfaces";
 
-const formSchema = z.object({
-  last_name: z.string().trim().min(2, { message: "Last name must be at least 2 characters." }),
-  first_name: z.string().trim().min(2, { message: "First name must be at least 2 characters." }),
-  gender: z.string().nonempty({ message: "Please select a gender." }),
-  birth_date: z.string().nonempty({ message: "Birth date is required." }),
-  coaches_id: z.array(z.number()).default([]),
-});
+function makeSchema(t: (key: string) => string) {
+  return z.object({
+    last_name: z
+      .string()
+      .trim()
+      .min(2, { message: t("errors.lastName") }),
+    first_name: z
+      .string()
+      .trim()
+      .min(2, { message: t("errors.firstName") }),
+    gender: z.string().nonempty({ message: t("errors.gender") }),
+    birth_date: z.string().nonempty({ message: t("errors.birthDate") }),
+    coaches_id: z.array(z.number()).default([]),
+  });
+}
+
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 interface AthleteFormProps {
   athleteId?: number;
@@ -35,12 +47,14 @@ interface AthleteFormProps {
 }
 
 export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteFormProps) {
+  const t = useTranslations("AthleteForm");
+  const formSchema = useMemo(() => makeSchema(t), [t]);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [isLoadingCoaches, setIsLoadingCoaches] = useState(true);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       last_name: "",
@@ -60,14 +74,14 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
         setCoaches(data);
       } catch (error) {
         console.error("Error fetching coaches:", error);
-        toast.error("Failed to load coaches");
+        toast.error(t("loadCoachesError"));
       } finally {
         setIsLoadingCoaches(false);
       }
     };
 
     fetchCoaches();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (athleteId) {
@@ -83,13 +97,13 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
           });
         } catch (err) {
           console.error(err);
-          toast.error("Failed to load athlete data");
+          toast.error(t("loadError"));
         }
       })();
     }
-  }, [athleteId, form]);
+  }, [athleteId, form, t]);
 
-  const handleSubmitInternal = async (values: z.infer<typeof formSchema>) => {
+  const handleSubmitInternal = async (values: FormValues) => {
     setSubmitting(true);
     try {
       const payload = {
@@ -100,16 +114,16 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
       let athlete: Athlete;
       if (!athleteId) {
         athlete = await createAthlete(payload);
-        toast.success("Athlete created");
+        toast.success(t("created"));
       } else {
         athlete = await updateAthlete(athleteId, payload);
-        toast.success("Athlete updated");
+        toast.success(t("updated"));
       }
 
       onSuccess?.(athlete);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to save athlete");
+      toast.error(t("saveError"));
     } finally {
       setSubmitting(false);
     }
@@ -124,9 +138,9 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
             name="last_name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Last Name</FormLabel>
+                <FormLabel>{t("lastName")}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter last name" {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -138,9 +152,9 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
             name="first_name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>First Name</FormLabel>
+                <FormLabel>{t("firstName")}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter first name" {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -154,16 +168,16 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
             name="gender"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Gender</FormLabel>
+                <FormLabel>{t("gender")}</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select gender" />
+                      <SelectValue placeholder={t("selectGender")} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="male">{t("male")}</SelectItem>
+                    <SelectItem value="female">{t("female")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -176,7 +190,7 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
             name="birth_date"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Birth Date</FormLabel>
+                <FormLabel>{t("birthDate")}</FormLabel>
                 <FormControl>
                   <Input
                     type="date"
@@ -197,23 +211,28 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
           name="coaches_id"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Coaches</FormLabel>
+              <FormLabel>{t("coaches")}</FormLabel>
               <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                 <PopoverTrigger asChild>
                   <FormControl>
                     <Button variant="outline" role="combobox" className="w-full justify-between">
-                      {field.value.length > 0
-                        ? `${field.value.length} coach${field.value.length > 1 ? "es" : ""} selected`
-                        : "Select coaches"}
+                      <span className="truncate">
+                        {field.value.length > 0
+                          ? coaches
+                              .filter((coach) => field.value.includes(coach.id))
+                              .map((coach) => coach.last_name)
+                              .join(", ") || t("coachesSelected", { count: field.value.length })
+                          : t("selectCoaches")}
+                      </span>
                       <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                   <Command>
-                    <CommandInput placeholder="Search coaches..." />
+                    <CommandInput placeholder={t("searchCoaches")} />
                     <CommandList>
-                      <CommandEmpty>No coach found.</CommandEmpty>
+                      <CommandEmpty>{t("noCoaches")}</CommandEmpty>
                       <CommandGroup>
                         {coaches.map((coach) => (
                           <CommandItem
@@ -259,13 +278,13 @@ export default function AthleteForm({ athleteId, onSuccess, onCancel }: AthleteF
           )}
         />
 
-        <div className="flex justify-between">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onCancel ?? (() => history.back())}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button type="submit" disabled={submitting || isLoadingCoaches}>
-            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {!athleteId ? "Add Athlete" : "Save Changes"}
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {!athleteId ? t("create") : t("save")}
           </Button>
         </div>
       </form>

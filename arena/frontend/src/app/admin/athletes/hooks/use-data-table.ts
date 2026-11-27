@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { PaginationState, SortingState } from "@tanstack/react-table";
@@ -11,6 +12,7 @@ import { Athlete } from "@/lib/interfaces";
 import { columns } from "../components/columns";
 
 export default function useDataTable() {
+  const t = useTranslations("AdminAthletes");
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -103,6 +105,6 @@ export default function useDataTable() {
     setSearch,
     coachSearch,
     setCoachSearch,
-    columns: columns(fetchData),
+    columns: columns(fetchData, t),
   };
 }

@@ -166,7 +166,28 @@
     "createTitle": "New tournament",
     "exportLoading": "Preparing the file...",
     "exportDone": "File is ready",
-    "exportError": "Export failed: {error}"
+    "exportError": "Export failed: {error}",
+    "columns": {
+      "name": "Name",
+      "date": "Date",
+      "status": "Status"
+    },
+    "status": {
+      "draft": "Draft",
+      "upcoming": "Upcoming",
+      "started": "In progress",
+      "finished": "Finished"
+    },
+    "deleted": "Tournament deleted",
+    "deleteError": "Could not delete: {error}",
+    "started": "Tournament started",
+    "startError": "Could not start the tournament",
+    "statusUpdated": "Status changed: {status}",
+    "statusError": "Could not change the status",
+    "actionsMenu": "Actions",
+    "publish": "Publish",
+    "start": "Start tournament",
+    "finish": "Finish tournament"
   },
   "AdminAthletes": {
     "deleteConfirmTitle": "Delete Athlete",
@@ -179,13 +200,26 @@
     "create": "Add athlete",
     "createTitle": "New athlete",
     "searchAthlete": "Search athlete...",
-    "searchCoach": "Search coach..."
+    "searchCoach": "Search coach...",
+    "columns": {
+      "name": "Athlete",
+      "gender": "Gender",
+      "age": "Age",
+      "coaches": "Coaches"
+    },
+    "gender": {
+      "male": "M",
+      "female": "F"
+    },
+    "deleted": "Athlete deleted",
+    "deleteError": "Could not delete: {error}",
+    "actionsMenu": "Actions",
+    "editTitle": "Edit athlete"
   },
   "DataTable": {
     "totalRecords": "Total records",
     "noData": "No data available",
     "of": "of",
-    "rowsSelected": "rows selected",
     "rowsPerPage": "Rows per page",
     "page": "Page",
     "firstPage": "Go to first page",
@@ -403,5 +437,60 @@
     "timetable": "Timetable",
     "reports": "Reports",
     "allTournaments": "All tournaments"
+  },
+  "AthleteForm": {
+    "lastName": "Last name",
+    "firstName": "First name",
+    "gender": "Gender",
+    "selectGender": "Select gender",
+    "male": "Male",
+    "female": "Female",
+    "birthDate": "Birth date",
+    "coaches": "Coaches",
+    "selectCoaches": "Select coaches",
+    "coachesSelected": "Coaches selected: {count}",
+    "searchCoaches": "Search coaches...",
+    "noCoaches": "No coaches found",
+    "cancel": "Cancel",
+    "create": "Add athlete",
+    "save": "Save",
+    "created": "Athlete added",
+    "updated": "Changes saved",
+    "saveError": "Could not save the athlete",
+    "loadError": "Could not load the athlete",
+    "loadCoachesError": "Could not load coaches",
+    "errors": {
+      "lastName": "Last name needs at least 2 characters",
+      "firstName": "First name needs at least 2 characters",
+      "gender": "Select a gender",
+      "birthDate": "Birth date is required"
+    }
+  },
+  "TournamentForm": {
+    "name": "Tournament name",
+    "location": "Location",
+    "dates": "Tournament dates",
+    "registrationDates": "Registration",
+    "selectDates": "Select dates",
+    "image": "Tournament image",
+    "imageHint": "Recommended size: 800×600 px.",
+    "structureFile": "Bracket structure file (*.cbr)",
+    "cancel": "Cancel",
+    "create": "Create tournament",
+    "save": "Save",
+    "created": "Tournament created",
+    "updated": "Changes saved",
+    "structureImported": "Structure file imported",
+    "saveError": "Could not save the tournament",
+    "loadError": "Could not load the tournament",
+    "errors": {
+      "name": "Name needs at least 3 characters",
+      "location": "Location needs at least 3 characters",
+      "dates": "Tournament dates are required",
+      "registrationDates": "Registration dates are required",
+      "endBeforeStart": "End cannot be before start",
+      "registrationEndBeforeStart": "Registration end cannot be before its start",
+      "startBeforeRegistrationEnd": "The tournament must start after registration ends"
+    }
   }
 }

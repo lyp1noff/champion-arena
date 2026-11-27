@@ -166,7 +166,28 @@
     "createTitle": "Новий турнір",
     "exportLoading": "Готуємо файл...",
     "exportDone": "Файл готовий",
-    "exportError": "Не вдалося експортувати: {error}"
+    "exportError": "Не вдалося експортувати: {error}",
+    "columns": {
+      "name": "Назва",
+      "date": "Дата",
+      "status": "Статус"
+    },
+    "status": {
+      "draft": "Чернетка",
+      "upcoming": "Майбутній",
+      "started": "Триває",
+      "finished": "Завершено"
+    },
+    "deleted": "Турнір видалено",
+    "deleteError": "Не вдалося видалити: {error}",
+    "started": "Турнір розпочато",
+    "startError": "Не вдалося розпочати турнір",
+    "statusUpdated": "Статус змінено: {status}",
+    "statusError": "Не вдалося змінити статус",
+    "actionsMenu": "Дії",
+    "publish": "Опублікувати",
+    "start": "Розпочати турнір",
+    "finish": "Завершити турнір"
   },
   "AdminAthletes": {
     "deleteConfirmTitle": "Видалити атлета",
@@ -179,13 +200,26 @@
     "create": "Додати спортсмена",
     "createTitle": "Новий спортсмен",
     "searchAthlete": "Пошук спортсмена...",
-    "searchCoach": "Пошук тренера..."
+    "searchCoach": "Пошук тренера...",
+    "columns": {
+      "name": "Спортсмен",
+      "gender": "Стать",
+      "age": "Вік",
+      "coaches": "Тренери"
+    },
+    "gender": {
+      "male": "Чол.",
+      "female": "Жін."
+    },
+    "deleted": "Спортсмена видалено",
+    "deleteError": "Не вдалося видалити: {error}",
+    "actionsMenu": "Дії",
+    "editTitle": "Редагувати спортсмена"
   },
   "DataTable": {
     "totalRecords": "Всього записів",
     "noData": "Немає доступних даних",
     "of": "з",
-    "rowsSelected": "рядків вибрано",
     "rowsPerPage": "Рядків на сторінці",
     "page": "Сторінка",
     "firstPage": "Перейти на першу сторінку",
@@ -403,5 +437,60 @@
     "timetable": "Розклад",
     "reports": "Виписки",
     "allTournaments": "Усі турніри"
+  },
+  "AthleteForm": {
+    "lastName": "Прізвище",
+    "firstName": "Ім’я",
+    "gender": "Стать",
+    "selectGender": "Оберіть стать",
+    "male": "Чоловіча",
+    "female": "Жіноча",
+    "birthDate": "Дата народження",
+    "coaches": "Тренери",
+    "selectCoaches": "Оберіть тренерів",
+    "coachesSelected": "Обрано тренерів: {count}",
+    "searchCoaches": "Пошук тренерів...",
+    "noCoaches": "Тренерів не знайдено",
+    "cancel": "Скасувати",
+    "create": "Додати спортсмена",
+    "save": "Зберегти",
+    "created": "Спортсмена додано",
+    "updated": "Зміни збережено",
+    "saveError": "Не вдалося зберегти спортсмена",
+    "loadError": "Не вдалося завантажити дані спортсмена",
+    "loadCoachesError": "Не вдалося завантажити тренерів",
+    "errors": {
+      "lastName": "Прізвище — щонайменше 2 символи",
+      "firstName": "Ім’я — щонайменше 2 символи",
+      "gender": "Оберіть стать",
+      "birthDate": "Вкажіть дату народження"
+    }
+  },
+  "TournamentForm": {
+    "name": "Назва турніру",
+    "location": "Місце проведення",
+    "dates": "Дати турніру",
+    "registrationDates": "Реєстрація",
+    "selectDates": "Оберіть дати",
+    "image": "Зображення турніру",
+    "imageHint": "Рекомендований розмір: 800×600 px.",
+    "structureFile": "Файл структури сіток (*.cbr)",
+    "cancel": "Скасувати",
+    "create": "Створити турнір",
+    "save": "Зберегти",
+    "created": "Турнір створено",
+    "updated": "Зміни збережено",
+    "structureImported": "Файл структури імпортовано",
+    "saveError": "Не вдалося зберегти турнір",
+    "loadError": "Не вдалося завантажити дані турніру",
+    "errors": {
+      "name": "Назва — щонайменше 3 символи",
+      "location": "Місце — щонайменше 3 символи",
+      "dates": "Вкажіть дати турніру",
+      "registrationDates": "Вкажіть дати реєстрації",
+      "endBeforeStart": "Кінець не може бути раніше за початок",
+      "registrationEndBeforeStart": "Кінець реєстрації не може бути раніше за її початок",
+      "startBeforeRegistrationEnd": "Турнір має починатися після завершення реєстрації"
+    }
   }
 }

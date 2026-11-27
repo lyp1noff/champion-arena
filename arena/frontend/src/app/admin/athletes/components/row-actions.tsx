@@ -34,10 +34,10 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
   const handleDelete = async () => {
     try {
       await deleteAthlete(row.original.id);
-      toast.success("Athlete deleted");
+      toast.success(t("deleted"));
       onDataChanged?.();
     } catch (err) {
-      toast.error(`Error deleting athlete: ${err}`);
+      toast.error(t("deleteError", { error: String(err) }));
     }
   };
 
@@ -47,19 +47,24 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="flex h-8 w-8 p-0 data-[state=open]:bg-muted">
             <MoreHorizontal />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">{t("actionsMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[160px]">
           <DropdownMenuItem onClick={() => setIsEditDialogOpen(true)}>{t("edit")}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)}>{t("delete")}</DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onClick={() => setIsDeleteDialogOpen(true)}
+          >
+            {t("delete")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogTitle>Edit Athlete</DialogTitle>
+        <DialogContent className="sm:max-w-lg">
+          <DialogTitle>{t("editTitle")}</DialogTitle>
           <AthleteForm
             athleteId={row.original.id}
             onSuccess={() => {

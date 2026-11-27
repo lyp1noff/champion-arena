@@ -47,10 +47,10 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
   const handleDelete = async () => {
     try {
       await deleteTournament(row.original.id);
-      toast.success("Tournament deleted");
+      toast.success(t("deleted"));
       onDataChanged?.();
     } catch (err) {
-      toast.error(`Error deleting tournament: ${err}`);
+      toast.error(t("deleteError", { error: String(err) }));
     }
     setIsDeleteDialogOpen(false);
   };
@@ -77,10 +77,10 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
     if (!tournament) return;
     try {
       await startTournament(tournament.id);
-      toast.success("Tournament started successfully");
+      toast.success(t("started"));
       onDataChanged?.();
     } catch {
-      toast.error("Failed to start tournament");
+      toast.error(t("startError"));
     }
   };
 
@@ -88,10 +88,10 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
     if (!tournament) return;
     try {
       await updateTournamentStatus(tournament.id, newStatus);
-      toast.success(`Tournament status updated to ${newStatus}`);
+      toast.success(t("statusUpdated", { status: t(`status.${newStatus}`) }));
       onDataChanged?.();
     } catch {
-      toast.error("Failed to update tournament status");
+      toast.error(t("statusError"));
     }
   };
 
@@ -101,9 +101,9 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
         setExportedFile(await downloadTournamentPdf(row.original.id, mode));
       })(),
       {
-        loading: "Generating file, please wait...",
-        success: "File exported successfully",
-        error: (err) => `Error exporting file: ${err}`,
+        loading: t("exportLoading"),
+        success: t("exportDone"),
+        error: (err) => t("exportError", { error: String(err) }),
       },
     );
   };
@@ -114,7 +114,7 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="flex h-8 w-8 p-0 data-[state=open]:bg-muted">
             <MoreHorizontal />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">{t("actionsMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[160px]">
@@ -127,15 +127,15 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
           <DropdownMenuSeparator />
           {tournament.status === TOURNAMENT_STATUS.DRAFT && (
             <DropdownMenuItem onClick={() => handleUpdateStatus(TOURNAMENT_STATUS.UPCOMING)}>
-              Publish Tournament
+              {t("publish")}
             </DropdownMenuItem>
           )}
           {tournament.status === TOURNAMENT_STATUS.UPCOMING && (
-            <DropdownMenuItem onClick={handleStartTournament}>Start Tournament</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleStartTournament}>{t("start")}</DropdownMenuItem>
           )}
           {tournament.status === TOURNAMENT_STATUS.STARTED && (
             <DropdownMenuItem onClick={() => handleUpdateStatus(TOURNAMENT_STATUS.FINISHED)}>
-              Finish Tournament
+              {t("finish")}
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -147,13 +147,18 @@ export function DataTableRowActions({ row, onDataChanged }: DataTableRowActionsP
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)}>{t("delete")}</DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onClick={() => setIsDeleteDialogOpen(true)}
+          >
+            {t("delete")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogTitle>Edit Tournament</DialogTitle>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogTitle>{t("edit")}</DialogTitle>
           <TournamentForm
             tournamentId={row.original.id}
             onSuccess={() => {

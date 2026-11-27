@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { PaginationState, SortingState } from "@tanstack/react-table";
@@ -15,6 +15,7 @@ export default function useDataTable() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations("AdminTournaments");
 
   const pageFromUrl = Number(searchParams.get("page")) || 1;
   const pageSizeFromUrl = Number(searchParams.get("size")) || 10;
@@ -92,6 +93,6 @@ export default function useDataTable() {
     onSortingChange,
     search,
     setSearch,
-    columns: columns(fetchData, locale),
+    columns: columns(fetchData, locale, t),
   };
 }

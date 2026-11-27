@@ -20,13 +20,12 @@ export default function DataTablePagination<TData>({
   const t = useTranslations("DataTable");
 
   return (
-    <div className="flex flex-col items-center gap-2 mt-4 w-full lg:flex-row lg:justify-between">
-      <div className="text-sm text-muted-foreground text-center lg:ml-2">
-        {table.getFilteredSelectedRowModel().rows.length} {t("of")} {table.getFilteredRowModel().rows.length}{" "}
-        {t("rowsSelected")} | {t("totalRecords")}: {totalRecords}
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="text-sm text-muted-foreground">
+        {t("totalRecords")}: {totalRecords}
       </div>
-      <div className="flex flex-col items-center gap-2 lg:flex-row lg:gap-6">
-        <div className="flex items-center space-x-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="hidden items-center space-x-2 sm:flex">
           <p className="text-sm font-medium">{t("rowsPerPage")}</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
@@ -50,7 +49,7 @@ export default function DataTablePagination<TData>({
         <div className="flex items-center space-x-2">
           <Button
             variant="outline"
-            className="h-8 w-8 p-0 lg:flex"
+            className="hidden h-8 w-8 p-0 sm:flex"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
@@ -77,7 +76,7 @@ export default function DataTablePagination<TData>({
           </Button>
           <Button
             variant="outline"
-            className="h-8 w-8 p-0 lg:flex"
+            className="hidden h-8 w-8 p-0 sm:flex"
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
