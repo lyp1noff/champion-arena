@@ -5,7 +5,10 @@ import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
+import { Plus } from "lucide-react";
+
 import ScreenLoader from "@/components/loader";
+import { Page, PageHeader } from "@/components/shell/page";
 import DataTable from "@/components/table/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,16 +32,24 @@ function TournamentTableWrapper() {
   } = useDataTable();
 
   return (
-    <div className="container h-full flex-1 flex-col p-8 md:flex">
-      <div className="flex gap-4 mb-4">
+    <Page>
+      <PageHeader
+        title={t("title")}
+        actions={
+          <Button asChild>
+            <Link href="/admin/tournaments/create">
+              <Plus className="h-4 w-4" />
+              {t("create")}
+            </Link>
+          </Button>
+        }
+      />
+      <div className="mb-4 sm:max-w-sm">
         <Input
           placeholder={t("search")}
           value={search}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value.trim())}
         />
-        <Link href="/admin/tournaments/create">
-          <Button variant="outline">{t("create")}</Button>
-        </Link>
       </div>
       <DataTable
         columns={columns}
@@ -50,7 +61,7 @@ function TournamentTableWrapper() {
         sorting={sorting}
         setSorting={onSortingChange}
       />
-    </div>
+    </Page>
   );
 }
 

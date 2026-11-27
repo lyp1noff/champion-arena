@@ -53,16 +53,9 @@
     "password": "Password",
     "loginButton": "Login"
   },
-  "Admin": {
-    "title": "Admin Page",
-    "tournaments": "Tournaments",
-    "athletes": "Athletes",
-    "coaches": "Coaches"
-  },
   "AdminCoaches": {
     "title": "Coach management",
     "description": "Create coaches, update their names, and remove coaches without assigned athletes.",
-    "back": "← Back to admin",
     "create": "Add coach",
     "search": "Search coaches...",
     "lastName": "Last name",
@@ -119,7 +112,8 @@
       "copyError": "Could not copy, select the link manually",
       "close": "Close",
       "saveError": "Could not update access"
-    }
+    },
+    "athleteCount": "Athletes: {count}"
   },
   "AdminTournaments": {
     "create": "Create New Tournament",
@@ -140,7 +134,6 @@
     "exportReady": "File is ready",
     "applications": "Applications",
     "reports": "Reports",
-    "adminHubTitle": "Tournament Admin",
     "publicPage": "Public page",
     "delete": "Delete",
     "reportsTitle": "Tournament Reports",
@@ -169,18 +162,11 @@
     "reportPlace2": "2nd place",
     "reportPlace3A": "3rd place A",
     "reportPlace3B": "3rd place B",
-    "selectCoach": "Select coach...",
-    "noCoachesFound": "No coaches found.",
-    "selectAthlete": "Select athlete...",
-    "noAthletesFound": "No athletes found.",
-    "createNewAthlete": "Create new athlete",
-    "selectCategory": "Select category...",
-    "noCategoriesFound": "No categories found.",
-    "submitApplication": "Submit application",
-    "submittedApplications": "Submitted Applications",
-    "noApplicationsYet": "No applications yet.",
-    "approveAllApplications": "Approve All Applications",
-    "athleteCreated": "Athlete created"
+    "title": "Tournaments",
+    "createTitle": "New tournament",
+    "exportLoading": "Preparing the file...",
+    "exportDone": "File is ready",
+    "exportError": "Export failed: {error}"
   },
   "AdminAthletes": {
     "deleteConfirmTitle": "Delete Athlete",
@@ -188,7 +174,12 @@
     "deleteConfirmCancel": "Cancel",
     "deleteConfirmDelete": "Delete",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "title": "Athletes",
+    "create": "Add athlete",
+    "createTitle": "New athlete",
+    "searchAthlete": "Search athlete...",
+    "searchCoach": "Search coach..."
   },
   "DataTable": {
     "totalRecords": "Total records",
@@ -203,26 +194,20 @@
     "lastPage": "Go to last page"
   },
   "Coach": {
-    "title": "Coach cabinet: {username}",
-    "logout": "Log out",
-    "logoutError": "Logout failed",
     "loading": "Loading...",
     "loadError": "Could not load data",
     "saveError": "Could not save",
     "cancel": "Cancel",
     "save": "Save",
-    "back": "← Back to cabinet",
-    "tabs": {
-      "tournaments": "Tournaments",
-      "athletes": "My athletes"
-    },
     "tournaments": {
       "empty": "No tournaments with registration right now.",
       "open": "Registration open",
       "closed": "Registration closed",
       "registrationUntil": "Registration until {date}",
       "myApplications": "My applications: {count}",
-      "unknown": "Tournament"
+      "unknown": "Tournament",
+      "title": "Tournaments",
+      "description": "Pick a tournament to submit or review applications."
     },
     "athletes": {
       "title": "My athletes",
@@ -251,13 +236,14 @@
       "searchTitle": "Search the club database",
       "searchHint": "Before adding a new athlete, check that they are not in the database already.",
       "searchPlaceholder": "Last or first name...",
-      "searchEmpty": "Nobody found"
+      "searchEmpty": "Nobody found",
+      "description": "Athletes you submit applications for.",
+      "listTitle": "List"
     },
     "applications": {
       "newTitle": "New application",
-      "newHint": "Athletes without a birth date cannot be applied — fill it in first.",
-      "selectAthlete": "Athlete",
-      "selectCategory": "Category",
+      "selectAthlete": "Select an athlete",
+      "selectCategory": "Select a category",
       "search": "Search...",
       "noAthletes": "No athletes",
       "noCategories": "No categories",
@@ -281,7 +267,13 @@
       "byAdmin": "Entered by the administrator",
       "editTitle": "Edit application",
       "editResubmitHint": "saving will resubmit the application",
-      "saveAndResubmit": "Save and resubmit"
+      "saveAndResubmit": "Save and resubmit",
+      "athlete": "Athlete",
+      "missingBirthDate": "{count, plural, one {# athlete has} other {# athletes have}} no birth date and are hidden from the list — fill it in under “My athletes”.",
+      "listTitle": "Applications",
+      "needsAttention": "Need fixing: {count}",
+      "fix": "Fix",
+      "actions": "Application actions"
     },
     "status": {
       "pending": "Pending",
@@ -340,7 +332,8 @@
       "return": "Return for changes",
       "reject": "Reject",
       "unapprove": "Revoke approval",
-      "reopen": "Reopen"
+      "reopen": "Reopen",
+      "returnShort": "Return"
     },
     "done": {
       "approve": "Approved and added to the bracket",
@@ -359,6 +352,56 @@
       "message": "Tatami took the tournament snapshot at {date}: coach registration is closed. Bracket changes after that need a rebootstrap.",
       "reopen": "Reopen registration",
       "reopened": "Registration reopened"
+    },
+    "description": "Review coaches' applications: approve, return for changes or reject.",
+    "loading": "Loading...",
+    "loadError": "Could not load applications",
+    "coach": "Coach",
+    "close": "Close",
+    "moreActions": "More actions",
+    "add": {
+      "button": "Add application",
+      "title": "New application",
+      "description": "On behalf of a coach. After adding you can pick the next category right away.",
+      "selectCoach": "Select a coach",
+      "selectAthlete": "Select an athlete",
+      "selectCategory": "Select a category",
+      "coachFirst": "Select a coach first",
+      "search": "Search...",
+      "noCoaches": "No coaches found",
+      "noAthletes": "This coach has no such athletes",
+      "noCategories": "No categories found",
+      "createAthlete": "Create a new athlete",
+      "athleteCreated": "Athlete created",
+      "submit": "Add",
+      "done": "Application added"
+    },
+    "approveAll": {
+      "button": "Approve all ({count})",
+      "title": "Approve all pending applications?",
+      "description": "{count, plural, one {# application} other {# applications}} will be approved and the athletes added to brackets. Brackets will be regenerated.",
+      "confirm": "Approve ({count})",
+      "done": "Applications approved and added to brackets"
     }
+  },
+  "Shell": {
+    "tournaments": "Tournaments",
+    "athletes": "Athletes",
+    "coaches": "Coaches",
+    "myAthletes": "My athletes",
+    "logout": "Log out",
+    "logoutError": "Could not log out",
+    "menu": "Menu",
+    "adminArea": "Administrator",
+    "coachArea": "Coach cabinet",
+    "noHistory": "No history (application predates the log)"
+  },
+  "TournamentNav": {
+    "overview": "Overview",
+    "applications": "Applications",
+    "brackets": "Brackets",
+    "timetable": "Timetable",
+    "reports": "Reports",
+    "allTournaments": "All tournaments"
   }
 }

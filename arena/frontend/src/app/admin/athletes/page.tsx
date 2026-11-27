@@ -2,9 +2,13 @@
 
 import { Suspense } from "react";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
+import { Plus } from "lucide-react";
+
 import ScreenLoader from "@/components/loader";
+import { Page, PageHeader } from "@/components/shell/page";
 import DataTable from "@/components/table/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import useDataTable from "./hooks/use-data-table";
 
 function AthletesTableWrapper() {
+  const t = useTranslations("AdminAthletes");
   const {
     data,
     totalPages,
@@ -28,21 +33,25 @@ function AthletesTableWrapper() {
   } = useDataTable();
 
   return (
-    <div className="container h-full flex-1 flex-col p-8 md:flex">
-      <div className="flex gap-4 mb-4">
-        <Input placeholder="Search athlete..." value={search} onChange={(e) => setSearch(e.target.value.trim())} />
+    <Page>
+      <PageHeader
+        title={t("title")}
+        actions={
+          <Button asChild>
+            <Link href="/admin/athletes/create">
+              <Plus className="h-4 w-4" />
+              {t("create")}
+            </Link>
+          </Button>
+        }
+      />
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:max-w-2xl">
+        <Input placeholder={t("searchAthlete")} value={search} onChange={(e) => setSearch(e.target.value.trim())} />
         <Input
-          placeholder="Search coach..."
+          placeholder={t("searchCoach")}
           value={coachSearch}
           onChange={(e) => setCoachSearch(e.target.value.trim())}
         />
-
-        <Link href="/admin/athletes/create">
-          <Button variant="outline">Create New Athlete</Button>
-        </Link>
-        <Link href="/admin/coaches">
-          <Button variant="outline">Manage Coaches</Button>
-        </Link>
       </div>
       <DataTable
         columns={columns}
@@ -54,7 +63,7 @@ function AthletesTableWrapper() {
         sorting={sorting}
         setSorting={onSortingChange}
       />
-    </div>
+    </Page>
   );
 }
 

@@ -474,7 +474,8 @@ export default function ManageTournamentPage({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-4 p-4" style={{ height: "calc(100dvh - 65px)" }}>
+      {/* Fills the viewport below the site header, the mobile shell bar and the tournament tabs. */}
+      <div className="flex h-[calc(100dvh-12.5rem-2px)] gap-4 p-4 lg:h-[calc(100dvh-9.5rem-1px)]">
         {/* Left Column - Brackets List */}
         <div className="min-w-80 max-w-80 flex flex-col gap-4 h-full">
           <div className="flex items-center justify-between">

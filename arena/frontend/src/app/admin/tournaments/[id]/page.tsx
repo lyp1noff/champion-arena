@@ -6,9 +6,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { ExternalLink, FileDown, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { ExportedFileActions } from "@/components/exported-file-actions";
+import { Page } from "@/components/shell/page";
 import TournamentCard from "@/components/tournament-card";
 import { TournamentForm } from "@/components/tournament-form";
 import { Button } from "@/components/ui/button";
@@ -65,9 +67,9 @@ export default function TournamentAdminPage() {
           setExportedFile(await downloadTournamentPdf(tournamentId, mode));
         })(),
         {
-          loading: "Generating file, please wait...",
-          success: "File exported successfully",
-          error: (error) => `Error exporting file: ${error}`,
+          loading: t("exportLoading"),
+          success: t("exportDone"),
+          error: (error) => t("exportError", { error: String(error) }),
         },
       );
     } finally {
@@ -78,7 +80,7 @@ export default function TournamentAdminPage() {
   if (!tournamentId) return null;
 
   return (
-    <div className="container h-full flex-1 flex-col gap-8 p-8 md:flex">
+    <Page>
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-4">
           <TournamentCard
@@ -91,10 +93,14 @@ export default function TournamentAdminPage() {
           />
 
           <div className="flex flex-wrap gap-2">
-            <Link href={`/tournaments/${tournamentId}`}>
-              <Button variant="outline">{t("publicPage")}</Button>
-            </Link>
+            <Button variant="outline" asChild>
+              <Link href={`/tournaments/${tournamentId}`}>
+                <ExternalLink className="h-4 w-4" />
+                {t("publicPage")}
+              </Link>
+            </Button>
             <Button variant="outline" onClick={() => setIsEditOpen(true)}>
+              <Pencil className="h-4 w-4" />
               {t("edit")}
             </Button>
           </div>
@@ -102,43 +108,15 @@ export default function TournamentAdminPage() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>{t("adminHubTitle")}</CardTitle>
+            <CardTitle>{t("exportToFile")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Link href={`/admin/tournaments/${tournamentId}/applications`}>
-              <Button className="w-full" variant="outline">
-                {t("applications")}
-              </Button>
-            </Link>
-            <Link href={`/admin/tournaments/${tournamentId}/manage`}>
-              <Button className="w-full" variant="outline">
-                {t("manage")}
-              </Button>
-            </Link>
-            <Link href={`/admin/tournaments/${tournamentId}/timetable`}>
-              <Button className="w-full" variant="outline">
-                {t("timetable")}
-              </Button>
-            </Link>
-            <Link href={`/admin/tournaments/${tournamentId}/reports`}>
-              <Button className="w-full" variant="outline">
-                {t("reports")}
-              </Button>
-            </Link>
-            <Button
-              className="w-full"
-              variant="outline"
-              disabled={exportingMode !== null}
-              onClick={() => exportFile("filled")}
-            >
+            <Button variant="outline" disabled={exportingMode !== null} onClick={() => exportFile("filled")}>
+              <FileDown className="h-4 w-4" />
               {t("exportFilled")}
             </Button>
-            <Button
-              className="w-full"
-              variant="outline"
-              disabled={exportingMode !== null}
-              onClick={() => exportFile("manual")}
-            >
+            <Button variant="outline" disabled={exportingMode !== null} onClick={() => exportFile("manual")}>
+              <FileDown className="h-4 w-4" />
               {t("exportManual")}
             </Button>
             {exportedFile && <ExportedFileActions file={exportedFile} />}
@@ -147,7 +125,7 @@ export default function TournamentAdminPage() {
       </div>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="sm:max-w-3xl">
           <DialogTitle>{t("edit")}</DialogTitle>
           {tournament && (
             <TournamentForm
@@ -162,6 +140,6 @@ export default function TournamentAdminPage() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

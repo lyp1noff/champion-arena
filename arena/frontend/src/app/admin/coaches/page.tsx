@@ -3,11 +3,11 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 
 import { Copy, KeyRound, Link2, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { EmptyState, Page, PageHeader } from "@/components/shell/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import {
   createCoach,
@@ -261,97 +260,67 @@ export default function CoachesPage() {
   };
 
   return (
-    <div className="container mx-auto max-w-5xl p-6 md:p-8">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Link href="/admin" className="mb-2 inline-block text-sm text-muted-foreground hover:underline">
-            {t("back")}
-          </Link>
-          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" />
-          {t("create")}
-        </Button>
+    <Page>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            {t("create")}
+          </Button>
+        }
+      />
+
+      <div className="mb-4 sm:max-w-sm">
+        <Input placeholder={t("search")} value={search} onChange={(event) => setSearch(event.target.value)} />
       </div>
 
-      <div className="mb-4">
-        <Input
-          className="max-w-sm"
-          placeholder={t("search")}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("lastName")}</TableHead>
-              <TableHead>{t("firstName")}</TableHead>
-              <TableHead className="w-28">{t("athletes")}</TableHead>
-              <TableHead className="w-48">{t("account.column")}</TableHead>
-              <TableHead className="w-44 text-right">{t("actions")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-28 text-center text-muted-foreground">
-                  {t("loading")}
-                </TableCell>
-              </TableRow>
-            ) : filteredCoaches.length ? (
-              filteredCoaches.map((coach) => (
-                <TableRow key={coach.id}>
-                  <TableCell className="font-medium">{coach.last_name}</TableCell>
-                  <TableCell>{coach.first_name}</TableCell>
-                  <TableCell>{coach.athlete_count}</TableCell>
-                  <TableCell>{renderAccountStatus(coach)}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      {renderAccountActions(coach)}
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(coach)} aria-label={t("edit")}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={coach.athlete_count > 0 || !!coach.account}
-                        onClick={() => setDeleteTarget(coach)}
-                        aria-label={
-                          coach.athlete_count > 0
-                            ? t("deleteBlocked")
-                            : coach.account
-                              ? t("account.deleteBlocked")
-                              : t("delete")
-                        }
-                        title={
-                          coach.athlete_count > 0
-                            ? t("deleteBlocked")
-                            : coach.account
-                              ? t("account.deleteBlocked")
-                              : t("delete")
-                        }
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="h-28 text-center text-muted-foreground">
-                  {t("empty")}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {loading ? (
+        <EmptyState>{t("loading")}</EmptyState>
+      ) : filteredCoaches.length === 0 ? (
+        <EmptyState>{t("empty")}</EmptyState>
+      ) : (
+        <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+          {filteredCoaches.map((coach) => {
+            const deleteLabel =
+              coach.athlete_count > 0 ? t("deleteBlocked") : coach.account ? t("account.deleteBlocked") : t("delete");
+            return (
+              <li key={coach.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:px-4">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{[coach.last_name, coach.first_name].filter(Boolean).join(" ")}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {t("athleteCount", { count: coach.athlete_count })}
+                  </div>
+                </div>
+                <div className="sm:w-56">{renderAccountStatus(coach)}</div>
+                <div className="flex gap-1 sm:justify-end">
+                  {renderAccountActions(coach)}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openEdit(coach)}
+                    aria-label={t("edit")}
+                    title={t("edit")}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={coach.athlete_count > 0 || !!coach.account}
+                    onClick={() => setDeleteTarget(coach)}
+                    aria-label={deleteLabel}
+                    title={deleteLabel}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <Dialog open={editorOpen} onOpenChange={(open) => !saving && setEditorOpen(open)}>
         <DialogContent className="sm:max-w-md">
@@ -476,6 +445,6 @@ export default function CoachesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

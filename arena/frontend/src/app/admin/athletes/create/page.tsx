@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import AthleteForm from "@/components/athlete-form";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Page, PageHeader } from "@/components/shell/page";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function CreateAthletePage() {
+  const t = useTranslations("AdminAthletes");
   const router = useRouter();
 
   async function handleCreate() {
@@ -13,15 +16,16 @@ export default function CreateAthletePage() {
   }
 
   return (
-    <div className="container py-10 max-w-2xl">
+    <Page className="max-w-2xl">
+      <PageHeader
+        breadcrumbs={[{ label: t("title"), href: "/admin/athletes" }, { label: t("createTitle") }]}
+        title={t("createTitle")}
+      />
       <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Add New Athlete</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <AthleteForm onSuccess={handleCreate} />
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

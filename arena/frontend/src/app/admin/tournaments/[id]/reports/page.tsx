@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 
 import { toast } from "sonner";
 
+import { Page } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -96,23 +97,20 @@ export default function TournamentReportsPage() {
     [t],
   );
 
-  const buildParticipantsByBracket = useCallback(
-    (source: Bracket[]) => {
-      if (!source.length) return "";
-      return source
-        .map((bracket) => {
-          const title = bracket.display_name ?? getBracketDisplayName(bracket.category, bracket.group_id);
-          const participants = bracket.participants
-            .slice()
-            .sort((a, b) => a.seed - b.seed)
-            .map((participant) => `- ${participant.last_name} ${participant.first_name}`.trim())
-            .join("\n");
-          return participants ? `${title}\n${participants}` : title;
-        })
-        .join("\n\n");
-    },
-    [],
-  );
+  const buildParticipantsByBracket = useCallback((source: Bracket[]) => {
+    if (!source.length) return "";
+    return source
+      .map((bracket) => {
+        const title = bracket.display_name ?? getBracketDisplayName(bracket.category, bracket.group_id);
+        const participants = bracket.participants
+          .slice()
+          .sort((a, b) => a.seed - b.seed)
+          .map((participant) => `- ${participant.last_name} ${participant.first_name}`.trim())
+          .join("\n");
+        return participants ? `${title}\n${participants}` : title;
+      })
+      .join("\n\n");
+  }, []);
 
   const buildFightsByBracket = useCallback(
     (source: BracketMatchesFull[]) => {
@@ -225,8 +223,8 @@ export default function TournamentReportsPage() {
   };
 
   return (
-    <div className="container h-full flex-1 flex-col p-8 md:flex">
-      <Card className="mx-auto w-full max-w-4xl">
+    <Page className="max-w-4xl">
+      <Card>
         <CardHeader>
           <CardTitle>{t("reportsTitle")}</CardTitle>
           <CardDescription>{t("reportsDescription")}</CardDescription>
@@ -264,6 +262,6 @@ export default function TournamentReportsPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

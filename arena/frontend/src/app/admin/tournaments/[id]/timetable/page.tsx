@@ -458,7 +458,7 @@ export default function TimetablePage() {
   };
 
   return (
-    <div className="h-full flex-1 flex-col gap-8 p-8 md:flex">
+    <div className="h-full flex-1 flex-col gap-8 p-4 md:flex md:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold">Timetable</h1>
