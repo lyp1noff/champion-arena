@@ -78,8 +78,6 @@ class User(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # Bumped to invalidate all refresh tokens (password change, deactivation).
     token_version: Mapped[int] = mapped_column(default=0, server_default="0")
-    failed_login_count: Mapped[int] = mapped_column(default=0, server_default="0")
-    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     coach: Mapped[Optional["Coach"]] = relationship()
 
