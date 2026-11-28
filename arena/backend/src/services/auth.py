@@ -49,15 +49,12 @@ def create_refresh_token(username: str, expires_in: int, version: int = 0) -> An
     )
 
 
-MAX_FAILED_LOGINS = 10
-LOGIN_LOCKOUT = timedelta(minutes=15)
-
-
 async def authenticate_user(db: AsyncSession, username: str, password: str) -> User | None:
     """Return the user for valid credentials, None otherwise.
 
-    Raises 429 while the account is locked after repeated failures and 403 for a
-    deactivated account (only revealed after a correct password).
+    Raises 403 for a deactivated account (only revealed after a correct password).
+    Password guessing is rate limited per IP at Cloudflare, not per account here:
+    a per-account lockout would let anyone lock the admin out.
     """
     result = await db.execute(
         select(User).where(func.lower(User.username) == username.strip().lower()).order_by(User.id).limit(1)
@@ -66,26 +63,12 @@ async def authenticate_user(db: AsyncSession, username: str, password: str) -> U
     if user is None:
         return None
 
-    now = datetime.now(timezone.utc)
-    if user.locked_until is not None and user.locked_until > now:
-        raise HTTPException(status_code=429, detail="Too many failed login attempts, try again later")
-
     if not verify_password(password, user.password_hash):
-        user.failed_login_count += 1
-        if user.failed_login_count >= MAX_FAILED_LOGINS:
-            user.failed_login_count = 0
-            user.locked_until = now + LOGIN_LOCKOUT
-            logger.warning("Login locked for user %s after repeated failures", user.username)
-        await db.commit()
+        logger.warning("Failed login for user %s", user.username)
         return None
 
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is disabled")
-
-    if user.failed_login_count or user.locked_until:
-        user.failed_login_count = 0
-        user.locked_until = None
-        await db.commit()
     return user
 
 

@@ -428,54 +428,70 @@ async def submit_application(db: AsyncSession, tournament_id: int, data: Applica
         raise HTTPException(status_code=500, detail="An error occurred while submitting the application")
 
 
-async def approve_application(db: AsyncSession, tournament_id: int, application_id: int, actor: str) -> int:
-    app = await db.get(Application, application_id)
-    if not app or app.tournament_id != tournament_id:
-        raise HTTPException(status_code=404, detail="Application not found")
-    if not admin_can_transition(ApplicationStatus(app.status), ApplicationStatus.APPROVED):
-        raise HTTPException(status_code=409, detail=f"Application cannot be approved in status {app.status}")
+class _BracketStarted(Exception):
+    """Every group of the category has started: a new participant can't be added."""
 
-    bracket_result = await db.execute(
-        select(Bracket).where(
-            Bracket.tournament_id == app.tournament_id,
-            Bracket.category_id == app.category_id,
+
+async def _open_category_bracket(db: AsyncSession, tournament_id: int, category_id: int) -> Bracket:
+    """Where a new approval goes: the first group of the category that hasn't started.
+
+    Creates the bracket (flushed, not committed) when the category has none yet.
+    """
+    brackets = (
+        await db.scalars(
+            select(Bracket)
+            .where(Bracket.tournament_id == tournament_id, Bracket.category_id == category_id)
+            .order_by(Bracket.group_id)
         )
-    )
-    bracket = bracket_result.scalars().first()
-    if not bracket:
-        bracket = Bracket(
-            tournament_id=app.tournament_id,
-            category_id=app.category_id,
-        )
+    ).all()
+    if not brackets:
+        bracket = Bracket(tournament_id=tournament_id, category_id=category_id)
         db.add(bracket)
-        await db.commit()
-        await db.refresh(bracket)
+        await db.flush()
+        return bracket
+    for bracket in brackets:
+        if bracket.status == BracketStatus.PENDING.value:
+            return bracket
+    raise _BracketStarted
 
-    existing = await db.execute(
-        select(BracketParticipant).where(
-            BracketParticipant.bracket_id == bracket.id,
-            BracketParticipant.athlete_id == app.athlete_id,
+
+async def _category_participant(
+    db: AsyncSession, tournament_id: int, category_id: int, athlete_id: int
+) -> BracketParticipant | None:
+    """The athlete's entry in any group of the category (a category can be split into groups)."""
+    participant: BracketParticipant | None = await db.scalar(
+        select(BracketParticipant)
+        .join(Bracket, Bracket.id == BracketParticipant.bracket_id)
+        .options(selectinload(BracketParticipant.bracket))
+        .where(
+            Bracket.tournament_id == tournament_id,
+            Bracket.category_id == category_id,
+            BracketParticipant.athlete_id == athlete_id,
         )
-    )
-    if existing.scalars().first():
-        raise HTTPException(status_code=400, detail="Athlete already in bracket")
-
-    result = await db.execute(
-        select(BracketParticipant.seed)
-        .where(BracketParticipant.bracket_id == bracket.id)
-        .order_by(BracketParticipant.seed.desc())
         .limit(1)
     )
-    max_seed = result.scalar() or 0
-    new_seed = (max_seed or 0) + 1
+    return participant
 
-    participant = BracketParticipant(
-        bracket_id=bracket.id,
-        athlete_id=app.athlete_id,
-        seed=new_seed,
+
+async def _place_approved_athlete(db: AsyncSession, app: Application) -> int | None:
+    """Put the athlete of an application being approved into the category.
+
+    Returns the bracket whose matches must be regenerated, or None when the athlete is
+    already in a group of the category (e.g. added by hand). Raises _BracketStarted
+    before changing anything when every group of the category has started.
+    """
+    if await _category_participant(db, app.tournament_id, app.category_id, app.athlete_id):
+        return None
+    bracket = await _open_category_bracket(db, app.tournament_id, app.category_id)
+    max_seed = await db.scalar(
+        select(func.max(BracketParticipant.seed)).where(BracketParticipant.bracket_id == bracket.id)
     )
-    db.add(participant)
+    db.add(BracketParticipant(bracket_id=bracket.id, athlete_id=app.athlete_id, seed=(max_seed or 0) + 1))
+    await db.flush()
+    return bracket.id
 
+
+def _mark_approved(db: AsyncSession, app: Application, actor: str) -> None:
     add_event(
         db,
         app.id,
@@ -487,81 +503,62 @@ async def approve_application(db: AsyncSession, tournament_id: int, application_
     app.status = ApplicationStatus.APPROVED.value
     app.review_comment = None
 
+
+async def approve_application(db: AsyncSession, tournament_id: int, application_id: int, actor: str) -> int | None:
+    """Approve one application. Returns the bracket to regenerate, if the athlete was added to one."""
+    app = await db.get(Application, application_id)
+    if not app or app.tournament_id != tournament_id:
+        raise HTTPException(status_code=404, detail="Application not found")
+    if not admin_can_transition(ApplicationStatus(app.status), ApplicationStatus.APPROVED):
+        raise HTTPException(status_code=409, detail=f"Application cannot be approved in status {app.status}")
+
+    try:
+        bracket_id = await _place_approved_athlete(db, app)
+    except _BracketStarted:
+        raise HTTPException(status_code=409, detail="The bracket has already started")
+    _mark_approved(db, app, actor)
+
     try:
         await db.commit()
-        return bracket.id
+        return bracket_id
     except Exception:
         await db.rollback()
         raise HTTPException(status_code=500, detail="An error occurred while approving the application")
 
 
-async def approve_all_applications(db: AsyncSession, tournament_id: int, actor: str) -> tuple[int, set[int]]:
-    query = select(Application).where(Application.tournament_id == tournament_id)
-    query = query.where(Application.status == ApplicationStatus.PENDING.value)
-    applications_result = await db.execute(query)
-    applications = applications_result.scalars().all()
-    if not applications:
-        return 0, set()
+async def approve_all_applications(db: AsyncSession, tournament_id: int, actor: str) -> tuple[int, int, set[int]]:
+    """Approve every pending application. Returns (approved, skipped, brackets to regenerate).
 
-    apps_by_category: dict[int, list[Application]] = defaultdict(list)
-    for app in applications:
-        apps_by_category[app.category_id].append(app)
+    An application whose athlete would have to join a category where every group has
+    started stays pending (skipped).
+    """
+    applications = (
+        await db.scalars(
+            select(Application)
+            .where(
+                Application.tournament_id == tournament_id,
+                Application.status == ApplicationStatus.PENDING.value,
+            )
+            .order_by(Application.id)
+        )
+    ).all()
 
     updated_bracket_ids: set[int] = set()
-    for category_id, apps in apps_by_category.items():
-        bracket_result = await db.execute(
-            select(Bracket).where(
-                Bracket.tournament_id == tournament_id,
-                Bracket.category_id == category_id,
-            )
-        )
-        bracket = bracket_result.scalars().first()
-        if not bracket:
-            bracket = Bracket(
-                tournament_id=tournament_id,
-                category_id=category_id,
-            )
-            db.add(bracket)
-            await db.commit()
-            await db.refresh(bracket)
-
-        max_seed_result = await db.execute(
-            select(BracketParticipant.seed)
-            .where(BracketParticipant.bracket_id == bracket.id)
-            .order_by(BracketParticipant.seed.desc())
-            .limit(1)
-        )
-        max_seed = max_seed_result.scalar() or 0
-        for i, app in enumerate(apps):
-            existing = await db.execute(
-                select(BracketParticipant).where(
-                    BracketParticipant.bracket_id == bracket.id,
-                    BracketParticipant.athlete_id == app.athlete_id,
-                )
-            )
-            # Already in the bracket (e.g. added manually): still mark approved,
-            # otherwise the application would stay pending forever.
-            if not existing.scalars().first():
-                participant = BracketParticipant(
-                    bracket_id=bracket.id,
-                    athlete_id=app.athlete_id,
-                    seed=max_seed + i + 1,
-                )
-                db.add(participant)
-            add_event(
-                db,
-                app.id,
-                actor=actor,
-                action="approved",
-                from_status=app.status,
-                to_status=ApplicationStatus.APPROVED.value,
-            )
-            app.status = ApplicationStatus.APPROVED.value
-        updated_bracket_ids.add(bracket.id)
+    approved = skipped = 0
+    for app in applications:
+        try:
+            bracket_id = await _place_approved_athlete(db, app)
+        except _BracketStarted:
+            skipped += 1
+            continue
+        if bracket_id is not None:
+            updated_bracket_ids.add(bracket_id)
+        _mark_approved(db, app, actor)
+        approved += 1
 
     try:
         await db.commit()
-        return len(applications), updated_bracket_ids
+        return approved, skipped, updated_bracket_ids
     except Exception:
         await db.rollback()
         raise HTTPException(status_code=500, detail="An error occurred while approving applications")
@@ -631,20 +628,12 @@ _REVIEW_EVENT_NAMES = {"return": "returned", "reject": "rejected", "unapprove": 
 
 async def _remove_from_bracket(db: AsyncSession, app: Application) -> int | None:
     """Drop the athlete of an approved application from its bracket. Returns the bracket to regenerate."""
-    bracket = await db.scalar(
-        select(Bracket).where(Bracket.tournament_id == app.tournament_id, Bracket.category_id == app.category_id)
-    )
-    if bracket is None:
-        return None
-    if bracket.status != BracketStatus.PENDING.value:
-        raise HTTPException(status_code=409, detail="The bracket has already started")
-    participant = await db.scalar(
-        select(BracketParticipant).where(
-            BracketParticipant.bracket_id == bracket.id, BracketParticipant.athlete_id == app.athlete_id
-        )
-    )
+    participant = await _category_participant(db, app.tournament_id, app.category_id, app.athlete_id)
     if participant is None:
         return None
+    bracket = participant.bracket
+    if bracket.status != BracketStatus.PENDING.value:
+        raise HTTPException(status_code=409, detail="The bracket has already started")
     await db.delete(participant)
     await db.flush()
     await reorder_seeds_and_get_next(db, bracket.id)

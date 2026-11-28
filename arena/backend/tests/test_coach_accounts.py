@@ -4,7 +4,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models import Coach
-from src.services.auth import MAX_FAILED_LOGINS, create_token
+from src.services.auth import create_token
 
 ADMIN = {"Authorization": f"Bearer {create_token('admin', 'admin', 600)}"}
 PASSWORD = "correct-horse-1"
@@ -137,17 +137,6 @@ async def test_deactivated_account_cannot_login_or_refresh(anon_client: AsyncCli
 
     await anon_client.patch(f"/coaches/{coach_id}/account", json={"is_active": True}, headers=ADMIN)
     assert (await _login(anon_client, "kicherman", PASSWORD)).status_code == 200
-
-
-@pytest.mark.asyncio
-async def test_repeated_failures_lock_login(anon_client: AsyncClient, coach_id: int) -> None:
-    created = await _create_account(anon_client, coach_id)
-    await anon_client.post("/auth/set-password", json={"token": created["token"], "password": PASSWORD})
-
-    for _ in range(MAX_FAILED_LOGINS):
-        assert (await _login(anon_client, "kicherman", "wrong-password")).status_code == 401
-
-    assert (await _login(anon_client, "kicherman", PASSWORD)).status_code == 429
 
 
 @pytest.mark.asyncio

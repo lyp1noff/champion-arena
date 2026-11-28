@@ -160,7 +160,5 @@ async def consume_password_token(db: AsyncSession, raw_token: str, password: str
     token.used_at = _now()
     user.password_hash = hash_password(password)
     user.token_version += 1
-    user.failed_login_count = 0
-    user.locked_until = None
     await db.commit()
     return user.username
