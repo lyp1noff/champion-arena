@@ -121,7 +121,39 @@ export type Bracket = {
   place_2?: BracketMatchAthlete | null;
   place_3_a?: BracketMatchAthlete | null;
   place_3_b?: BracketMatchAthlete | null;
+  /** Round robin group table, ordered by position; null for single elimination. */
+  standings?: StandingRow[] | null;
 };
+
+export type TieBreak =
+  | "head_to_head"
+  | "scored"
+  | "conceded"
+  | "ippon_for"
+  | "ippon_against"
+  | "wazaari_for"
+  | "wazaari_against";
+
+export interface StandingRow {
+  athlete_id: number;
+  position: number;
+  bouts: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  /** Group points: win 3, draw with points 1, scoreless draw 0. */
+  points: number;
+  scored: number;
+  conceded: number;
+  ippon_for: number | null;
+  ippon_against: number | null;
+  wazaari_for: number | null;
+  wazaari_against: number | null;
+  /** Criterion that separated this athlete from others with the same wins. */
+  tie_break: TieBreak | null;
+  /** No criterion separated the tie: the athletes share the position. */
+  unresolved: boolean;
+}
 export type BracketUpdate = Partial<Bracket>;
 
 export interface CoachAccount {

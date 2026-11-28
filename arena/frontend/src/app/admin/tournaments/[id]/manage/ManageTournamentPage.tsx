@@ -263,9 +263,10 @@ export default function ManageTournamentPage({
     }
   };
 
-  const handleFinishMatch = async (matchId: string, winnerId: number | undefined) => {
+  /** winnerId null is a draw (round robin only). */
+  const handleFinishMatch = async (matchId: string, winnerId: number | null | undefined) => {
     const draft = scoreDrafts[matchId];
-    if (!draft || !winnerId) return;
+    if (!draft || winnerId === undefined) return;
     setMatchActionId(matchId);
     try {
       await finishMatch(matchId, {
@@ -614,12 +615,20 @@ export default function ManageTournamentPage({
                 </div>
                 <Card className="flex min-h-64 flex-1 flex-col overflow-auto">
                   <CardContent className="h-full flex-1 p-0">
-                    <ScrollArea className="h-full w-full">
+                    <ScrollArea
+                      className={cn(
+                        "h-full w-full",
+                        // Round robin scrolls its own table sideways (sticky name column); Radix's
+                        // table-display wrapper would let it grow and scroll the whole card instead.
+                        selectedBracket.type === "round_robin" && "[&_[data-radix-scroll-area-viewport]>div]:!block",
+                      )}
+                    >
                       <div className="h-full w-full p-4 sm:p-6">
                         <BracketView
                           matches={bracketMatches ?? []}
                           bracketType={selectedBracket.type}
                           placements={selectedBracketPlacements}
+                          standings={selectedBracket.standings}
                         />
                       </div>
                       <ScrollBar orientation="horizontal" />
@@ -707,6 +716,16 @@ export default function ManageTournamentPage({
                                 >
                                   {t("winner", { name: athlete2?.last_name ?? "2" })}
                                 </Button>
+                                {selectedBracket.type === "round_robin" && (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={disabled || !started || !athlete1 || !athlete2}
+                                    onClick={() => handleFinishMatch(bm.match.id, null)}
+                                  >
+                                    {t("draw")}
+                                  </Button>
+                                )}
                               </div>
                             </div>
                           );

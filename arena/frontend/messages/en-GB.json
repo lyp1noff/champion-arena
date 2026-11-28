@@ -615,7 +615,8 @@
       "loadBracketsError": "Could not load brackets",
       "loadMatchesError": "Could not load matches",
       "bracketSaved": "Bracket saved"
-    }
+    },
+    "draw": "Draw"
   },
   "Timetable": {
     "hint": "Drag brackets and entries between tatamis on a computer. On a phone, change day and tatami with ✎.",
@@ -660,5 +661,32 @@
     "added": "Entry added. Remember to save the timetable.",
     "saved": "Timetable saved",
     "saveError": "Could not save the timetable"
+  },
+  "RoundRobin": {
+    "wins": "Wins",
+    "winsShort": "W",
+    "place": "Place",
+    "placeShort": "Pl",
+    "tieBreakTitle": "Decided by: {criterion}",
+    "unresolved": "Tie not resolved: the referees must decide",
+    "tieBreak": {
+      "head_to_head": "head-to-head",
+      "scored": "points scored",
+      "conceded": "points conceded",
+      "ippon_for": "ippon scored",
+      "ippon_against": "ippon conceded",
+      "wazaari_for": "waza-ari scored",
+      "wazaari_against": "waza-ari conceded"
+    },
+    "legend": "W — wins, D — draws, Pts — group points (win 3, scoring draw 1, 0:0 — 0), score — scored:conceded.",
+    "drawsShort": "D",
+    "draws": "Draws",
+    "groupPoints": "Points",
+    "groupPointsShort": "Pts",
+    "score": "Score",
+    "infoTitle": "How places are decided",
+    "lossesShort": "L",
+    "criteriaIntro": "Places follow group points. When points are level, in turn:",
+    "criteriaOutro": "If a criterion separates only some athletes, the rest are compared again from the first item. * next to a place means a criterion decided it (tap to see which)."
   }
 }

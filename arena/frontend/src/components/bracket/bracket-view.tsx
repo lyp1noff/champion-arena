@@ -7,13 +7,14 @@ import RepechageBracketContent from "@/components/bracket/repechage-bracket-cont
 import RoundRobinContent from "@/components/bracket/round-robin-content";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { BracketMatchAthlete, BracketMatches, BracketType } from "@/lib/interfaces";
+import { BracketMatchAthlete, BracketMatches, BracketType, StandingRow } from "@/lib/interfaces";
 
 interface BracketViewProps {
   matches: BracketMatches;
   bracketType: BracketType;
   matchCardHeight?: number;
   placements?: Placement[];
+  standings?: StandingRow[] | null;
 }
 
 const NO_PLACEMENTS: Placement[] = [];
@@ -23,12 +24,18 @@ export const BracketView = memo(function BracketView({
   bracketType,
   matchCardHeight = 60,
   placements = NO_PLACEMENTS,
+  standings,
 }: BracketViewProps) {
   const isRoundRobin = bracketType === "round_robin";
   const medalByAthleteId = useMemo(() => getMedalByAthleteId(placements), [placements]);
 
   if (isRoundRobin) {
-    return <RoundRobinContent bracketMatches={matches} />;
+    return (
+      <div className="space-y-3">
+        <PlacementsRow placements={placements} />
+        <RoundRobinContent bracketMatches={matches} standings={standings} medalByAthleteId={medalByAthleteId} />
+      </div>
+    );
   }
 
   const mainMatches = matches.filter((item) => item.match?.stage !== "repechage");

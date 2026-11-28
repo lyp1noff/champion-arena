@@ -7,12 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { BracketHeader } from "@/app/(main)/tournaments/[id]/components/BracketHeader";
 import { type BracketHeaderUpdate, type BracketStateUpdate, useWebSocket } from "@/hooks/use-websocket";
-import { X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useDebounce } from "use-debounce";
 
 import { BracketView, type Placement } from "@/components/bracket/bracket-view";
 import { ChangeFlash } from "@/components/bracket/change-flash";
-import { SkeletonBracketView } from "@/components/bracket/skeleton-bracket";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,11 +84,15 @@ export default function TournamentBrackets({ tournament, brackets, timetableEntr
   const [bracketsById, setBracketsById] = useState<BracketsById>(() => toById(brackets));
   const [matchesById, setMatchesById] = useState<MatchesById>({});
   const [openByGroup, setOpenByGroup] = useState<Record<string, string[]>>({});
+  /** Brackets clicked open whose bouts are still loading: bracket id -> accordion group key. */
+  const [pendingOpen, setPendingOpen] = useState<Map<number, string>>(new Map());
   const [filteredEntries, setFilteredEntries] = useState<TimetableEntry[]>([]);
   const [selectedDay, setSelectedDay] = useState<string>("1");
 
   const matchesRef = useRef(matchesById);
   matchesRef.current = matchesById;
+  const openByGroupRef = useRef(openByGroup);
+  openByGroupRef.current = openByGroup;
   /** Loaded brackets that changed while not subscribed; refetched when shown again. */
   const staleRef = useRef<Set<number>>(new Set());
   /** Bumped on every pushed state, so an older in-flight HTTP response can be dropped. */
@@ -301,9 +304,61 @@ export default function TournamentBrackets({ tournament, brackets, timetableEntr
     onReconnect: handleReconnect,
   });
 
-  const setGroupOpen = useCallback((key: string, values: string[]) => {
-    setOpenByGroup((prev) => ({ ...prev, [key]: values }));
-  }, []);
+  const prefetchBracket = useCallback(
+    (bracketId: number) => {
+      if (!matchesRef.current[bracketId]) void fetchBracket(bracketId);
+    },
+    [fetchBracket],
+  );
+
+  // A bracket opens only once its bouts are here, so it expands once to its real height
+  // instead of to a placeholder and then jumping. Meanwhile its chevron is a spinner.
+  const setGroupOpen = useCallback(
+    (key: string, values: string[]) => {
+      const previous = new Set(openByGroupRef.current[key] ?? []);
+      const waiting: number[] = [];
+      const immediate = values.filter((value) => {
+        if (previous.has(value) || tab !== "brackets") return true;
+        const id = Number(value);
+        if (!Number.isInteger(id) || matchesRef.current[id]) return true;
+        waiting.push(id);
+        return false;
+      });
+      setOpenByGroup((prev) => ({ ...prev, [key]: immediate }));
+      if (waiting.length) {
+        setPendingOpen((prev) => {
+          const next = new Map(prev);
+          for (const id of waiting) {
+            // A second click while loading cancels the open.
+            if (next.has(id)) next.delete(id);
+            else next.set(id, key);
+          }
+          return next;
+        });
+        for (const id of waiting) void fetchBracket(id);
+      }
+    },
+    [tab, fetchBracket],
+  );
+
+  useEffect(() => {
+    if (!pendingOpen.size) return;
+    const ready = [...pendingOpen].filter(([id]) => matchesById[id]);
+    if (!ready.length) return;
+    setPendingOpen((prev) => {
+      const next = new Map(prev);
+      for (const [id] of ready) next.delete(id);
+      return next;
+    });
+    setOpenByGroup((prev) => {
+      const next = { ...prev };
+      for (const [id, key] of ready) {
+        const values = next[key] ?? [];
+        if (!values.includes(String(id))) next[key] = [...values, String(id)];
+      }
+      return next;
+    });
+  }, [matchesById, pendingOpen]);
 
   return (
     <div>
@@ -370,6 +425,8 @@ export default function TournamentBrackets({ tournament, brackets, timetableEntr
                           time={entry.start_time}
                           matches={matchesById[bracket.id]}
                           showParticipants={tab !== "brackets"}
+                          loading={pendingOpen.has(bracket.id)}
+                          onPrefetch={prefetchBracket}
                         />
                       );
                     })}
@@ -389,16 +446,27 @@ const BracketItem = memo(function BracketItem({
   time,
   matches,
   showParticipants,
+  loading,
+  onPrefetch,
 }: {
   bracket: Bracket;
   time: string;
   matches: BracketMatches | undefined;
   showParticipants: boolean;
+  loading: boolean;
+  onPrefetch: (bracketId: number) => void;
 }) {
   const placements = useMemo(() => bracketPlacements(bracket), [bracket]);
   return (
     <AccordionItem value={String(bracket.id)}>
-      <AccordionTrigger className="group relative isolate hover:no-underline">
+      <AccordionTrigger
+        className="group relative isolate hover:no-underline"
+        // Start loading on hover / touch, ahead of the click.
+        onPointerEnter={() => onPrefetch(bracket.id)}
+        onPointerDown={() => onPrefetch(bracket.id)}
+        onFocus={() => onPrefetch(bracket.id)}
+        icon={loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" /> : undefined}
+      >
         <ChangeFlash signature={bracket.status} variant="fill" className="-inset-x-2 rounded-md" />
         <BracketHeader bracket={bracket} time={time} />
       </AccordionTrigger>
@@ -406,10 +474,13 @@ const BracketItem = memo(function BracketItem({
         {showParticipants ? (
           <ParticipantsView bracket={bracket} />
         ) : matches ? (
-          <BracketView matches={matches} bracketType={bracket.type} placements={placements} />
-        ) : (
-          <SkeletonBracketView bracketType={bracket.type} count={bracket.participants.length} />
-        )}
+          <BracketView
+            matches={matches}
+            bracketType={bracket.type}
+            placements={placements}
+            standings={bracket.standings}
+          />
+        ) : null}
       </AccordionContent>
     </AccordionItem>
   );

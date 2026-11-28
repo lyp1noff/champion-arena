@@ -14,7 +14,7 @@ export async function startMatch(matchId: string) {
 
 export async function finishMatch(
   matchId: string,
-  payload: { score_athlete1: number; score_athlete2: number; winner_id: number },
+  payload: { score_athlete1: number; score_athlete2: number; winner_id: number | null },
 ) {
   const response = await fetchWithRefresh(`${BACKEND_URL}/matches/${matchId}/finish`, {
     method: "POST",
