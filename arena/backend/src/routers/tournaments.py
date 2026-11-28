@@ -261,7 +261,8 @@ async def add_participant_from_application(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     bracket_id = await approve_application_service(db, tournament_id, application_id, actor=str(admin.get("sub")))
-    await regenerate_matches_endpoint(bracket_id, db)
+    if bracket_id:
+        await regenerate_matches_endpoint(bracket_id, db)
     return {"status": "ok"}
 
 
@@ -295,14 +296,15 @@ async def approve_all_applications(
     admin: dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, int | str]:
-    approved_count, updated_bracket_ids = await approve_all_applications_service(
+    approved_count, skipped_count, updated_bracket_ids = await approve_all_applications_service(
         db, tournament_id, actor=str(admin.get("sub"))
     )
-    if approved_count == 0:
+    if approved_count == 0 and skipped_count == 0:
         return {"status": "no applications to approve"}
     for bracket_id in updated_bracket_ids:
         await regenerate_matches_endpoint(bracket_id, db)
-    return {"status": "ok", "approved": approved_count}
+    # skipped: applications left pending because their bracket has already started.
+    return {"status": "ok", "approved": approved_count, "skipped": skipped_count}
 
 
 @router.delete("/participants/{participant_id}")

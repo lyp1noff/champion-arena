@@ -79,8 +79,9 @@ export default function ApplicationsPage() {
   const approveAll = async () => {
     try {
       setBusy(true);
-      await approveAllApplications(tournamentId);
-      toast.success(t("approveAll.done"));
+      const result: { approved?: number; skipped?: number } = await approveAllApplications(tournamentId);
+      if (result.skipped) toast.warning(t("approveAll.skipped", { count: result.skipped }));
+      else toast.success(t("approveAll.done"));
       setApproveAllOpen(false);
       await loadApplications();
     } catch (error) {

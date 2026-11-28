@@ -415,7 +415,8 @@
       "title": "Approve all pending applications?",
       "description": "{count, plural, one {# application} other {# applications}} will be approved and the athletes added to brackets. Brackets will be regenerated.",
       "confirm": "Approve ({count})",
-      "done": "Applications approved and added to brackets"
+      "done": "Applications approved and added to brackets",
+      "skipped": "{count, plural, one {# application was} other {# applications were}} not approved because the bracket has started. They are still pending."
     }
   },
   "Shell": {
