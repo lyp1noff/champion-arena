@@ -1,3 +1,4 @@
+import { techniqueFields, Techniques } from "@/lib/techniques";
 import {
   ExternalMatch,
   Tournament,
@@ -35,7 +36,8 @@ export async function finishMatch(
   matchId: string,
   scoreAthlete1: number,
   scoreAthlete2: number,
-  winnerId: number,
+  winnerId: number | null,
+  techniques?: [Techniques, Techniques],
 ): Promise<void> {
   const response = await fetch(`${BACKEND_URL}/matches/${matchId}/finish`, {
     method: "POST",
@@ -46,6 +48,7 @@ export async function finishMatch(
       score_athlete1: scoreAthlete1,
       score_athlete2: scoreAthlete2,
       winner_id: winnerId,
+      ...techniqueFields(techniques?.[0], techniques?.[1], scoreAthlete1, scoreAthlete2),
     }),
   });
   if (!response.ok) {
@@ -57,7 +60,8 @@ export async function correctMatchResult(
   matchId: string,
   scoreAthlete1: number,
   scoreAthlete2: number,
-  winnerId: number,
+  winnerId: number | null,
+  techniques?: [Techniques, Techniques],
 ): Promise<void> {
   const response = await fetch(`${BACKEND_URL}/matches/${matchId}/correct-result`, {
     method: "POST",
@@ -68,6 +72,7 @@ export async function correctMatchResult(
       score_athlete1: scoreAthlete1,
       score_athlete2: scoreAthlete2,
       winner_id: winnerId,
+      ...techniqueFields(techniques?.[0], techniques?.[1], scoreAthlete1, scoreAthlete2),
     }),
   });
   if (!response.ok) {

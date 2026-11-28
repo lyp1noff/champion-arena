@@ -18,27 +18,34 @@ interface FinishMatchDialogProps {
   score1: number;
   score2: number;
   swap_status: boolean;
-  onFinishMatch: (winnerId: number) => void;
+  senshu?: number;
+  /** null is a draw (round robin only). */
+  onFinishMatch: (winnerId: number | null) => void;
 }
+
+const DRAW = "draw";
 
 export function FinishMatchDialog({
   currentMatch,
   score1,
   score2,
   swap_status,
+  senshu = 0,
   onFinishMatch,
 }: FinishMatchDialogProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [selectedWinner, setSelectedWinner] = useState<number>(0);
+  const drawAllowed = currentMatch?.bracket_type === "round_robin";
+  const [selectedWinner, setSelectedWinner] = useState<string>("");
 
-  const getDefaultWinner = () => {
-    if (score1 > score2) {
-      return currentMatch?.athlete1?.id || 0;
-    } else if (score2 > score1) {
-      return currentMatch?.athlete2?.id || 0;
-    }
-    return currentMatch?.athlete1?.id || 0;
+  const getDefaultWinner = (): string => {
+    const id1 = String(currentMatch?.athlete1?.id || 0);
+    const id2 = String(currentMatch?.athlete2?.id || 0);
+    if (score1 > score2) return id1;
+    if (score2 > score1) return id2;
+    if (senshu === 1) return id1;
+    if (senshu === 2) return id2;
+    return drawAllowed ? DRAW : id1;
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -49,7 +56,7 @@ export function FinishMatchDialog({
   };
 
   const handleFinish = () => {
-    onFinishMatch(selectedWinner);
+    onFinishMatch(selectedWinner === DRAW ? null : Number(selectedWinner));
     setOpen(false);
   };
 
@@ -103,7 +110,7 @@ export function FinishMatchDialog({
               {/* Winner Selection */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("match.winner")}</label>
-                <Select value={selectedWinner.toString()} onValueChange={(value) => setSelectedWinner(Number(value))}>
+                <Select value={selectedWinner} onValueChange={setSelectedWinner}>
                   <SelectTrigger>
                     <SelectValue placeholder={t("match.selectWinner")} />
                   </SelectTrigger>
@@ -114,6 +121,7 @@ export function FinishMatchDialog({
                     <SelectItem value={f2.id.toString()}>
                       {f2.name} ({t("match.points", { count: f2.score })})
                     </SelectItem>
+                    {drawAllowed ? <SelectItem value={DRAW}>{t("match.draw")}</SelectItem> : null}
                   </SelectContent>
                 </Select>
               </div>

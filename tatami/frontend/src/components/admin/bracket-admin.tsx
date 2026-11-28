@@ -1,5 +1,6 @@
 "use client";
 
+import { Techniques } from "@/lib/techniques";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { BracketParticipantControls } from "@/components/admin/bracket-participant-controls";
@@ -237,12 +238,13 @@ export function BracketAdmin() {
     bracketMatch: BracketMatch,
     score1: number,
     score2: number,
-    winnerId: number,
+    winnerId: number | null,
+    techniques?: [Techniques, Techniques],
   ) => {
     if (!selectedBracket) return;
     try {
       setResultActionLoading(true);
-      await correctMatchResult(bracketMatch.match.external_id, score1, score2, winnerId);
+      await correctMatchResult(bracketMatch.match.external_id, score1, score2, winnerId, techniques);
       await fetchMatches(selectedBracket);
     } finally {
       setResultActionLoading(false);
@@ -325,7 +327,12 @@ export function BracketAdmin() {
             onMove={handleMoveParticipant}
             onRemove={handleRemoveParticipant}
           />
-          <BracketResults matches={matches} loading={resultActionLoading} onCorrect={handleCorrectResult} />
+          <BracketResults
+            matches={matches}
+            loading={resultActionLoading}
+            allowDraw={selectedBracketData?.type === "round_robin"}
+            onCorrect={handleCorrectResult}
+          />
         </>
       ) : (
         <div className="rounded-lg border bg-white p-6">

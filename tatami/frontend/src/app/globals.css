@@ -243,6 +243,11 @@ input[type="number"], input[type="text"] { min-height: 36px; border: 1px solid #
 .result-editor__scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .result-editor__scores label > span, .result-editor > .admin-field > span { display: block; min-height: 34px; margin-bottom: 6px; color: #374151; font-size: 13px; font-weight: 600; line-height: 1.3; }
 .result-editor__scores input { font-family: "Geist Mono", Consolas, monospace; font-size: 20px; text-align: center; }
+.result-editor__side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.result-editor__techniques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.result-editor__scores .result-editor__techniques label > span { min-height: 0; margin-bottom: 2px; color: #647084; font-size: 11px; font-weight: 600; }
+.result-editor__scores .result-editor__techniques input { padding-left: 4px; padding-right: 4px; font-size: 15px; }
+.result-editor__hint { margin: 0; color: #647084; font-size: 12px; }
 .result-editor__error { padding: 10px 12px; border: 1px solid #fecaca; border-radius: 6px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
 
 .bracket-preview { padding-right: 0; padding-left: 0; overflow: hidden; }
@@ -318,6 +323,7 @@ input[type="number"], input[type="text"] { min-height: 36px; border: 1px solid #
 .fighter-score__value { display: flex; align-items: baseline; gap: 10px; text-align: right; }
 .fighter-score__value span { color: #647084; font-size: 13px; font-weight: 600; text-transform: uppercase; }
 .fighter-score__value strong { min-width: 1ch; color: #111827; font-family: "Geist Mono", Consolas, monospace; font-size: 42px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1; }
+.fighter-score__techniques { color: #647084; font-family: "Geist Mono", Consolas, monospace; font-size: 12px; white-space: nowrap; }
 .senshu-button { width: 44px; height: 44px; padding: 0; }
 .senshu-button.is-active { border-color: #16a34a; background: #16a34a; color: #fff; }
 .score-adjustments { display: flex; flex-direction: column; gap: 8px; }

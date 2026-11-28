@@ -28,6 +28,8 @@ export type BracketSyncState = (typeof BRACKET_SYNC_STATE)[keyof typeof BRACKET_
 export interface ExternalMatch {
   external_id: string;
   bracket_display_name?: string;
+  /** "round_robin" bouts may end in a draw. */
+  bracket_type?: string | null;
   athlete1?: {
     id: number;
     first_name: string;
@@ -57,6 +59,12 @@ export interface ExternalMatch {
   };
   score_athlete1?: number;
   score_athlete2?: number;
+  yuko_athlete1?: number | null;
+  wazaari_athlete1?: number | null;
+  ippon_athlete1?: number | null;
+  yuko_athlete2?: number | null;
+  wazaari_athlete2?: number | null;
+  ippon_athlete2?: number | null;
   status: MatchStatus;
   started_at?: string;
   ended_at?: string;
@@ -85,6 +93,12 @@ export interface Match {
   winner_id?: number;
   score_athlete1?: number;
   score_athlete2?: number;
+  yuko_athlete1?: number | null;
+  wazaari_athlete1?: number | null;
+  ippon_athlete1?: number | null;
+  yuko_athlete2?: number | null;
+  wazaari_athlete2?: number | null;
+  ippon_athlete2?: number | null;
   status: MatchStatus;
   started_at?: string;
   ended_at?: string;

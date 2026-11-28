@@ -2,11 +2,14 @@ import { Button } from "@/components/ui/button";
 import { ExternalMatch } from "@/lib/interfaces";
 import { useI18n } from "@/lib/i18n";
 import { MATCH_STATUS } from "@/lib/interfaces";
+import { NO_TECHNIQUES, TECHNIQUE_BY_POINTS, Techniques } from "@/lib/techniques";
 
 interface FighterControlsProps {
   currentMatch: ExternalMatch | null;
   score1: number;
   score2: number;
+  tech1?: Techniques;
+  tech2?: Techniques;
   shido1: number;
   shido2: number;
   senshu: number;
@@ -20,6 +23,8 @@ export function FighterControls({
   currentMatch,
   score1,
   score2,
+  tech1 = NO_TECHNIQUES,
+  tech2 = NO_TECHNIQUES,
   shido1,
   shido2,
   senshu,
@@ -36,6 +41,7 @@ export function FighterControls({
     <div className="fighter-grid">
       {fighters.map((id) => {
         const athlete = id === 1 ? currentMatch?.athlete1 : currentMatch?.athlete2;
+        const tech = id === 1 ? tech1 : tech2;
         const coaches = athlete?.coaches_last_name as string[] | string | undefined;
         const coach = Array.isArray(coaches) ? coaches.filter(Boolean).join(", ") : coaches?.trim();
         const athleteName = athlete
@@ -61,6 +67,9 @@ export function FighterControls({
                 <div className="fighter-score__value">
                   <span>{t("match.score")}</span>
                   <strong>{id === 1 ? score1 : score2}</strong>
+                  <small className="fighter-score__techniques">
+                    {t("match.techniques", { yuko: tech.yuko, wazaari: tech.wazaari, ippon: tech.ippon })}
+                  </small>
                 </div>
               </div>
               <div className="score-adjustments">
@@ -83,7 +92,7 @@ export function FighterControls({
                 <div className="score-adjustments__row">
                   {[-1, -2, -3].map((v) => (
                     <Button
-                      disabled={disabled}
+                      disabled={disabled || tech[TECHNIQUE_BY_POINTS[-v as 1 | 2 | 3]] === 0}
                       key={v}
                       variant="outline"
                       className="score-button"

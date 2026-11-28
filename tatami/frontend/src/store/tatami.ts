@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ExternalMatch } from "@/lib/interfaces";
+import { NO_TECHNIQUES, Techniques } from "@/lib/techniques";
 
 export const TIMER_STATUS = { IDLE: "idle", RUNNING: "running", PAUSED: "paused" } as const;
 export type TimerStatus = (typeof TIMER_STATUS)[keyof typeof TIMER_STATUS];
@@ -11,6 +12,9 @@ export type TatamiState = {
   durationMs: number;
   score1: number;
   score2: number;
+  // Counts behind score1/score2. If a restored bout's counts do not add up, they are not sent.
+  tech1: Techniques;
+  tech2: Techniques;
   shido1: number;
   shido2: number;
   senshu: number;
@@ -32,6 +36,8 @@ const defaults = {
   durationMs: 60 * 1000,
   score1: 0,
   score2: 0,
+  tech1: NO_TECHNIQUES,
+  tech2: NO_TECHNIQUES,
   shido1: 0,
   shido2: 0,
   senshu: 0,
@@ -60,6 +66,8 @@ function persistedSnapshot(value: TatamiState) {
     durationMs: value.durationMs,
     score1: value.score1,
     score2: value.score2,
+    tech1: value.tech1,
+    tech2: value.tech2,
     shido1: value.shido1,
     shido2: value.shido2,
     senshu: value.senshu,

@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_TECHNIQUES, TECHNIQUE_BY_POINTS } from "@/lib/techniques";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TIMER_STATUS, useTatamiStore } from "@/store/tatami";
 
@@ -28,6 +29,8 @@ export default function ManageTatami() {
     durationMs,
     score1,
     score2,
+    tech1,
+    tech2,
     shido1,
     shido2,
     senshu,
@@ -73,7 +76,7 @@ export default function ManageTatami() {
     }
   }, [match_id, isHydrated, loadMatchData, setMatch]);
 
-  const finishMatch = async (winnerId: number) => {
+  const finishMatch = async (winnerId: number | null) => {
     if (!currentMatch) {
       alert(t("tatami.selectMatchFirst"));
       return;
@@ -81,7 +84,7 @@ export default function ManageTatami() {
 
     try {
       if (match_id !== "empty") {
-        await finishMatchApi(match_id as string, score1, score2, winnerId);
+        await finishMatchApi(match_id as string, score1, score2, winnerId, [tech1, tech2]);
       }
       reset();
     } catch (error) {
@@ -156,15 +159,19 @@ export default function ManageTatami() {
       return;
     }
 
+    // +1/+2/+3 add a yuko / waza-ari / ippon; -1/-2/-3 take one back (only if there is one).
+    const key = TECHNIQUE_BY_POINTS[Math.abs(delta) as 1 | 2 | 3];
+    const techniques = (fighter === 1 ? tech1 : tech2) ?? NO_TECHNIQUES;
+    if (!key || (delta < 0 && techniques[key] === 0)) return;
     const current = fighter === 1 ? score1 : score2;
+    const newTechniques = { ...techniques, [key]: techniques[key] + Math.sign(delta) };
     const newScore = Math.max(0, current + delta);
 
     try {
       if (match_id !== "empty") {
         await updateScores(match_id as string, fighter === 1 ? newScore : score1, fighter === 2 ? newScore : score2);
       }
-      // Update only the score in the store
-      setState({ [`score${fighter}`]: newScore });
+      setState({ [`score${fighter}`]: newScore, [`tech${fighter}`]: newTechniques });
     } catch (error) {
       console.error("Error updating score:", error);
       alert(t("match.scoreError"));
@@ -336,6 +343,8 @@ export default function ManageTatami() {
             currentMatch={currentMatch}
             score1={score1}
             score2={score2}
+            tech1={tech1}
+            tech2={tech2}
             shido1={shido1}
             shido2={shido2}
             senshu={senshu}
@@ -379,6 +388,7 @@ export default function ManageTatami() {
                   score1={score1}
                   score2={score2}
                   swap_status={swap_status}
+                  senshu={senshu}
                   onFinishMatch={finishMatch}
                 />
               )
