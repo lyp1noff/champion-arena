@@ -44,9 +44,7 @@ class Tournament(Base, TimestampMixin):
 
 class Bracket(Base, TimestampMixin):
     __tablename__ = "brackets"
-    __table_args__ = (
-        CheckConstraint("status IN ('pending', 'started', 'finished')", name="ck_brackets_status"),
-    )
+    __table_args__ = (CheckConstraint("status IN ('pending', 'started', 'finished')", name="ck_brackets_status"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     external_id: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
@@ -146,6 +144,13 @@ class Match(Base):
     winner_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     score_athlete1: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     score_athlete2: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Technique counts behind the score; NULL for bouts finished before they were recorded.
+    yuko_athlete1: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    wazaari_athlete1: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ippon_athlete1: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    yuko_athlete2: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    wazaari_athlete2: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    ippon_athlete2: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     round_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     stage: Mapped[str] = mapped_column(String, nullable=False, default="main")
     repechage_side: Mapped[Optional[str]] = mapped_column(String, nullable=True)

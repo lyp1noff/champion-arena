@@ -2,6 +2,7 @@ from datetime import time
 from typing import Any, Optional
 
 import httpx
+from champion_domain import TECHNIQUE_FIELDS
 from fastapi import HTTPException
 from sqlalchemy import and_, delete, select
 from sqlalchemy.engine import Result
@@ -126,6 +127,8 @@ async def _upsert_match(
         match.winner_id = winner_local_id
         match.score_athlete1 = match_data.get("score_athlete1")
         match.score_athlete2 = match_data.get("score_athlete2")
+        for field in TECHNIQUE_FIELDS:
+            setattr(match, field, match_data.get(field))
         match.round_type = match_data.get("round_type")
         match.stage = str(match_data.get("stage") or "main")
         match.repechage_side = match_data.get("repechage_side")
@@ -141,6 +144,7 @@ async def _upsert_match(
             winner_id=winner_local_id,
             score_athlete1=match_data.get("score_athlete1"),
             score_athlete2=match_data.get("score_athlete2"),
+            **{field: match_data.get(field) for field in TECHNIQUE_FIELDS},
             round_type=match_data.get("round_type"),
             stage=str(match_data.get("stage") or "main"),
             repechage_side=match_data.get("repechage_side"),

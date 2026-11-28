@@ -11,7 +11,7 @@ from .bracket_policy import (
     is_bracket_structurally_mutable,
 )
 from .match_policy import can_finish_match, can_start_match, can_update_scores
-from .match_results import final_loser_id, match_loser_id
+from .match_results import TECHNIQUE_FIELDS, final_loser_id, match_loser_id, technique_counts_error
 from .statuses import (
     BRACKET_STATUS_TRANSITIONS,
     MATCH_STATUS_TRANSITIONS,
@@ -37,7 +37,13 @@ from .use_cases import (
     ProgressionAction,
     RepechageAdvanceTarget,
     RepechageGenerationResult,
+    RoundRobinBout,
+    RoundRobinStandings,
     SeededParticipant,
+    StandingRow,
+    StandingStats,
+    Techniques,
+    TieBreak,
     build_repechage_plan,
     classify_bracket_match,
     compute_advancement_target,
@@ -46,6 +52,7 @@ from .use_cases import (
     compute_next_match_target,
     compute_progression_action,
     compute_repechage_advance_target,
+    compute_round_robin_stats,
     decide_bracket_completion,
     decide_finish_flow_post,
     decide_finish_flow_runtime,
@@ -55,7 +62,9 @@ from .use_cases import (
     plan_repechage_generation,
     plan_round_robin_bracket,
     plan_single_elimination_bracket,
+    rank_round_robin,
     resolve_bye_advancements,
+    round_robin_placements,
     should_attempt_repechage_generation_on_finish,
     should_finish_tournament,
     should_generate_repechage,
@@ -63,6 +72,8 @@ from .use_cases import (
 )
 
 __all__ = [
+    "TECHNIQUE_FIELDS",
+    "technique_counts_error",
     "ADMIN_APPLICATION_TRANSITIONS",
     "admin_can_transition",
     "coach_can_edit",
@@ -122,5 +133,14 @@ __all__ = [
     "is_bracket_finished",
     "PlacementMatchInput",
     "BracketPlacements",
+    "RoundRobinBout",
+    "RoundRobinStandings",
+    "StandingRow",
+    "StandingStats",
+    "Techniques",
+    "TieBreak",
+    "compute_round_robin_stats",
+    "rank_round_robin",
+    "round_robin_placements",
     "compute_bracket_placements",
 ]

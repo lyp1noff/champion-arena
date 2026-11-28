@@ -10,11 +10,10 @@ from typing import Any
 from uuid import UUID
 
 from champion_domain import (
+    TECHNIQUE_FIELDS,
     BracketStatus,
     MatchStatus,
-    PlacementMatchInput,
     TournamentStatus,
-    compute_bracket_placements,
 )
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +28,7 @@ from src.schemas import (
     SyncMatch,
 )
 from src.services.live import publish_bracket_changes
+from src.services.placements import recompute_bracket_placements
 
 MATCH_FIELDS = (
     "athlete1_id",
@@ -36,6 +36,7 @@ MATCH_FIELDS = (
     "winner_id",
     "score_athlete1",
     "score_athlete2",
+    *TECHNIQUE_FIELDS,
     "round_type",
     "stage",
     "repechage_side",
@@ -130,37 +131,6 @@ async def _sync_matches(db: AsyncSession, bracket_id: int, snapshot: SyncBracket
     return changed
 
 
-async def _recompute_placements(db: AsyncSession, bracket: Bracket) -> None:
-    rows = (
-        await db.execute(
-            select(BracketMatch, Match)
-            .join(Match, Match.id == BracketMatch.match_id)
-            .where(BracketMatch.bracket_id == bracket.id)
-        )
-    ).all()
-    placements = compute_bracket_placements(
-        [
-            PlacementMatchInput(
-                round_number=bm.round_number,
-                stage=match.stage,
-                status=match.status,
-                winner_id=match.winner_id,
-                athlete1_id=match.athlete1_id,
-                athlete2_id=match.athlete2_id,
-                repechage_side=match.repechage_side,
-                repechage_step=match.repechage_step,
-            )
-            for bm, match in rows
-        ],
-        repechage_stage_value="repechage",
-        finished_status_value=MatchStatus.FINISHED.value,
-    )
-    bracket.place_1_id = placements.place_1_id
-    bracket.place_2_id = placements.place_2_id
-    bracket.place_3_a_id = placements.place_3_a_id
-    bracket.place_3_b_id = placements.place_3_b_id
-
-
 async def _apply_bracket(db: AsyncSession, tournament_id: int, snapshot: SyncBracket) -> tuple[SyncBracketResult, bool]:
     bracket = await db.get(Bracket, snapshot.bracket_id, with_for_update=True)
     if bracket is None or bracket.tournament_id != tournament_id:
@@ -176,7 +146,7 @@ async def _apply_bracket(db: AsyncSession, tournament_id: int, snapshot: SyncBra
     bracket.version = snapshot.version
     await db.flush()
     if changed:
-        await _recompute_placements(db, bracket)
+        await recompute_bracket_placements(db, bracket)
     return SyncBracketResult(bracket_id=bracket.id, status="applied", version=bracket.version), changed
 
 

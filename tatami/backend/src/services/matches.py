@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from champion_domain import (
+    TECHNIQUE_FIELDS,
     BracketStatus,
     FinishedMainMatch,
     MatchStatus,
@@ -285,26 +286,32 @@ async def finish_match(match_id: str, finish_data: FinishMatchSchema, db: AsyncS
     if match.status == MatchStatus.NOT_STARTED.value:
         raise HTTPException(status_code=400, detail=f"Match {match_id} has not been started")
 
-    if finish_data.winner_id not in [match.athlete1_id, match.athlete2_id]:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Winner ID {finish_data.winner_id} does not match either athlete in the match",
-        )
+    bracket = await _get_bracket_for_match(match.id, db)
 
-    winner = await db.get(Athlete, finish_data.winner_id)
-    if winner is None:
-        raise HTTPException(status_code=400, detail=f"Winner athlete {finish_data.winner_id} not found")
+    if finish_data.winner_id is None:
+        if bracket is None or bracket.type != "round_robin":
+            raise HTTPException(status_code=400, detail="Only a round robin bout can end in a draw")
+    else:
+        if finish_data.winner_id not in [match.athlete1_id, match.athlete2_id]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Winner ID {finish_data.winner_id} does not match either athlete in the match",
+            )
+
+        winner = await db.get(Athlete, finish_data.winner_id)
+        if winner is None:
+            raise HTTPException(status_code=400, detail=f"Winner athlete {finish_data.winner_id} not found")
 
     match.score_athlete1 = finish_data.score_athlete1
     match.score_athlete2 = finish_data.score_athlete2
+    for field in TECHNIQUE_FIELDS:
+        setattr(match, field, getattr(finish_data, field))
     match.winner_id = finish_data.winner_id
     match.status = MatchStatus.FINISHED.value
     match.ended_at = datetime.now(timezone.utc)
 
     bm_result = await db.execute(select(BracketMatch).where(BracketMatch.match_id == match.id))
     bm = bm_result.scalar_one_or_none()
-
-    bracket = await _get_bracket_for_match(match.id, db)
 
     if bm:
         main_rounds = await _get_main_rounds_count(bm.bracket_id, db)
@@ -330,7 +337,7 @@ async def finish_match(match_id: str, finish_data: FinishMatchSchema, db: AsyncS
             main_rounds=main_rounds,
         )
         action = runtime.progression_action
-        if action is not None:
+        if action is not None and match.winner_id is not None:
             await _apply_winner_to_next_match(
                 db,
                 bm,
@@ -381,12 +388,13 @@ async def correct_match_result(
         raise HTTPException(status_code=404, detail=f"Match {match_id} not found")
     if match.status != MatchStatus.FINISHED.value:
         raise HTTPException(status_code=409, detail="Only a finished match result can be corrected")
-    if correction.winner_id not in {match.athlete1_id, match.athlete2_id}:
-        raise HTTPException(status_code=400, detail="Winner must be one of the match athletes")
+    if correction.winner_id is not None:
+        if correction.winner_id not in {match.athlete1_id, match.athlete2_id}:
+            raise HTTPException(status_code=400, detail="Winner must be one of the match athletes")
 
-    winner = await db.get(Athlete, correction.winner_id)
-    if winner is None:
-        raise HTTPException(status_code=400, detail=f"Winner athlete {correction.winner_id} not found")
+        winner = await db.get(Athlete, correction.winner_id)
+        if winner is None:
+            raise HTTPException(status_code=400, detail=f"Winner athlete {correction.winner_id} not found")
 
     bm = (
         await db.execute(select(BracketMatch).where(BracketMatch.match_id == match.id).with_for_update())
@@ -397,6 +405,9 @@ async def correct_match_result(
     bracket = await db.get(Bracket, bm.bracket_id, with_for_update=True)
     if bracket is None:
         raise HTTPException(status_code=409, detail="Bracket not found")
+    is_round_robin = bracket.type == "round_robin"
+    if correction.winner_id is None and not is_round_robin:
+        raise HTTPException(status_code=400, detail="Only a round robin bout can end in a draw")
 
     old_winner_id = match.winner_id
     winner_changed = old_winner_id != correction.winner_id
@@ -424,7 +435,8 @@ async def correct_match_result(
     target: tuple[Match, int] | None = None
     repechage_rows: list[tuple[BracketMatch, Match]] = []
     rebuild_repechage = False
-    if winner_changed:
+    # A round robin bout feeds no other bout, so its result (draw included) changes freely.
+    if winner_changed and not is_round_robin:
         if old_winner_id is None:
             raise HTTPException(status_code=409, detail="Finished match has no current winner")
 
@@ -455,6 +467,9 @@ async def correct_match_result(
 
     match.score_athlete1 = correction.score_athlete1
     match.score_athlete2 = correction.score_athlete2
+    # A correction without counts leaves them unknown: the old ones no longer add up.
+    for field in TECHNIQUE_FIELDS:
+        setattr(match, field, getattr(correction, field))
     match.winner_id = correction.winner_id
 
     if target is not None:

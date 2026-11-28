@@ -107,6 +107,12 @@ async def test_snapshot_updates_match_in_place_and_sets_placements(client: Async
         winner_id=a2,
         score_athlete1=1,
         score_athlete2=3,
+        yuko_athlete1=1,
+        wazaari_athlete1=0,
+        ippon_athlete1=0,
+        yuko_athlete2=1,
+        wazaari_athlete2=1,
+        ippon_athlete2=0,
         ended_at=datetime.now(UTC).isoformat(),
     )
     participants = [{"athlete_id": a1, "seed": 1}, {"athlete_id": a2, "seed": 2}]
@@ -119,6 +125,7 @@ async def test_snapshot_updates_match_in_place_and_sets_placements(client: Async
     bracket = await db_session.get(Bracket, bracket_id)
     assert match is not None and bracket is not None
     assert (match.status, match.winner_id, match.score_athlete2, match.round_type) == ("finished", a2, 3, "final")
+    assert (match.yuko_athlete2, match.wazaari_athlete2, match.ippon_athlete2) == (1, 1, 0)
     assert (bracket.version, bracket.status, bracket.place_1_id, bracket.place_2_id) == (2, "started", a2, a1)
 
 

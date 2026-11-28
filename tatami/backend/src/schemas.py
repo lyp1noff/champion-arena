@@ -1,9 +1,11 @@
 from datetime import date, datetime, time
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Self
 
-from champion_domain import BracketStatus, MatchStatus, TournamentStatus
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from champion_domain import TECHNIQUE_FIELDS, BracketStatus, MatchStatus, TournamentStatus, technique_counts_error
 
 
 class CustomBaseModel(BaseModel):
@@ -109,6 +111,12 @@ class MatchSchema(CustomBaseModel):
     winner_id: Optional[int]
     score_athlete1: Optional[int]
     score_athlete2: Optional[int]
+    yuko_athlete1: Optional[int] = None
+    wazaari_athlete1: Optional[int] = None
+    ippon_athlete1: Optional[int] = None
+    yuko_athlete2: Optional[int] = None
+    wazaari_athlete2: Optional[int] = None
+    ippon_athlete2: Optional[int] = None
     status: MatchStatus
     started_at: Optional[datetime]
     ended_at: Optional[datetime]
@@ -116,6 +124,7 @@ class MatchSchema(CustomBaseModel):
 
 class MatchWithBracketSchema(MatchSchema):
     bracket_display_name: str
+    bracket_type: Optional[str] = None
 
 
 class BracketMatchSchema(CustomBaseModel):
@@ -132,16 +141,39 @@ class UpdateMatchScoresSchema(BaseModel):
     score_athlete2: Optional[int] = None
 
 
-class FinishMatchSchema(BaseModel):
+class MatchTechniques(BaseModel):
+    """Yuko / waza-ari / ippon counts behind the scores: all six or none, adding up to the scores."""
+
+    yuko_athlete1: Optional[int] = Field(default=None, ge=0)
+    wazaari_athlete1: Optional[int] = Field(default=None, ge=0)
+    ippon_athlete1: Optional[int] = Field(default=None, ge=0)
+    yuko_athlete2: Optional[int] = Field(default=None, ge=0)
+    wazaari_athlete2: Optional[int] = Field(default=None, ge=0)
+    ippon_athlete2: Optional[int] = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _techniques_complete_and_consistent(self) -> Self:
+        error = technique_counts_error(
+            {name: getattr(self, name) for name in TECHNIQUE_FIELDS},
+            getattr(self, "score_athlete1", None),
+            getattr(self, "score_athlete2", None),
+        )
+        if error:
+            raise ValueError(error)
+        return self
+
+
+class FinishMatchSchema(MatchTechniques):
     score_athlete1: int
     score_athlete2: int
-    winner_id: int
+    # None is a draw, allowed only in a round robin bout.
+    winner_id: Optional[int] = None
 
 
-class CorrectMatchResultSchema(BaseModel):
+class CorrectMatchResultSchema(MatchTechniques):
     score_athlete1: int = Field(ge=0)
     score_athlete2: int = Field(ge=0)
-    winner_id: int
+    winner_id: Optional[int] = None
 
 
 class TimetableEntrySchema(CustomBaseModel):

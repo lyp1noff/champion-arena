@@ -1,9 +1,10 @@
 import enum
 import uuid
 from datetime import date, datetime, time
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -253,6 +254,8 @@ class Bracket(Base, TimestampMixin):
     place_3_b_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("athletes.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Round robin group table, recomputed with the places (see services/placements.py).
+    standings: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON, nullable=True)
 
     def get_display_name(self) -> str:
         """Generate display name combining category name and group number"""
@@ -326,6 +329,13 @@ class Match(Base, TimestampMixin):
     )
     score_athlete1: Mapped[Optional[int]] = mapped_column(nullable=True)
     score_athlete2: Mapped[Optional[int]] = mapped_column(nullable=True)
+    # Technique counts behind the score. NULL for bouts finished before they were recorded.
+    yuko_athlete1: Mapped[Optional[int]] = mapped_column(nullable=True)
+    wazaari_athlete1: Mapped[Optional[int]] = mapped_column(nullable=True)
+    ippon_athlete1: Mapped[Optional[int]] = mapped_column(nullable=True)
+    yuko_athlete2: Mapped[Optional[int]] = mapped_column(nullable=True)
+    wazaari_athlete2: Mapped[Optional[int]] = mapped_column(nullable=True)
+    ippon_athlete2: Mapped[Optional[int]] = mapped_column(nullable=True)
     round_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     stage: Mapped[str] = mapped_column(String(20), default=MatchStage.MAIN.value, index=True)
     repechage_side: Mapped[Optional[str]] = mapped_column(String(1), nullable=True, index=True)

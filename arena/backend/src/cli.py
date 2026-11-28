@@ -83,5 +83,44 @@ def reset_bracket_draft(
         raise typer.Exit(code=1)
 
 
+@cli.command(
+    "recompute-round-robin",
+    help="Recompute places and group tables of round robin brackets; prints changed places (dry run by default)",
+)
+def recompute_round_robin(
+    tournament_id: int | None = typer.Option(None, help="Only this tournament"),
+    apply: bool = typer.Option(False, "--apply", help="Write the result (default: only show what would change)"),
+) -> None:
+    from sqlalchemy import select
+
+    from src.services.placements import recompute_bracket_placements
+
+    place_fields = ("place_1_id", "place_2_id", "place_3_a_id", "place_3_b_id")
+
+    async def _run() -> tuple[int, int]:
+        async with get_async_session() as db:
+            query = select(Bracket).where(Bracket.type == BracketType.ROUND_ROBIN.value).order_by(Bracket.id)
+            if tournament_id is not None:
+                query = query.where(Bracket.tournament_id == tournament_id)
+            brackets = (await db.scalars(query)).all()
+            changed = 0
+            for bracket in brackets:
+                before = tuple(getattr(bracket, field) for field in place_fields)
+                await recompute_bracket_placements(db, bracket)
+                after = tuple(getattr(bracket, field) for field in place_fields)
+                if before != after:
+                    changed += 1
+                    typer.echo(f"bracket {bracket.id} (tournament {bracket.tournament_id}): {before} -> {after}")
+            if apply:
+                await db.commit()
+            else:
+                await db.rollback()
+            return len(brackets), changed
+
+    total, changed = asyncio.run(_run())
+    mode = "applied" if apply else "dry run, nothing written"
+    typer.echo(f"{total} round robin brackets, places changed in {changed} ({mode})")
+
+
 if __name__ == "__main__":
     cli()

@@ -106,6 +106,12 @@ async def build_snapshots(db: AsyncSession, bracket_ids: list[int]) -> list[Pend
                     "winner_id": external_by_local.get(match.winner_id) if match.winner_id else None,
                     "score_athlete1": match.score_athlete1,
                     "score_athlete2": match.score_athlete2,
+                    "yuko_athlete1": match.yuko_athlete1,
+                    "wazaari_athlete1": match.wazaari_athlete1,
+                    "ippon_athlete1": match.ippon_athlete1,
+                    "yuko_athlete2": match.yuko_athlete2,
+                    "wazaari_athlete2": match.wazaari_athlete2,
+                    "ippon_athlete2": match.ippon_athlete2,
                     "started_at": _iso(match.started_at),
                     "ended_at": _iso(match.ended_at),
                 }

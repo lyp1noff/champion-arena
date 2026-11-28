@@ -18,11 +18,14 @@ def to_athlete_schema(athlete: Athlete | None) -> AthleteSchema | None:
 
 def to_match_with_bracket_schema(match: Match) -> MatchWithBracketSchema:
     bracket_display_name = ""
+    bracket_type = None
     if match.bracket_matches:
         bracket_display_name = match.bracket_matches[0].bracket.display_name or ""
+        bracket_type = match.bracket_matches[0].bracket.type
     return MatchWithBracketSchema(
         id=match.id,
         bracket_display_name=bracket_display_name,
+        bracket_type=bracket_type,
         external_id=match.external_id,
         round_type=match.round_type,
         stage=match.stage,
@@ -33,6 +36,12 @@ def to_match_with_bracket_schema(match: Match) -> MatchWithBracketSchema:
         winner_id=match.winner_id,
         score_athlete1=match.score_athlete1,
         score_athlete2=match.score_athlete2,
+        yuko_athlete1=match.yuko_athlete1,
+        wazaari_athlete1=match.wazaari_athlete1,
+        ippon_athlete1=match.ippon_athlete1,
+        yuko_athlete2=match.yuko_athlete2,
+        wazaari_athlete2=match.wazaari_athlete2,
+        ippon_athlete2=match.ippon_athlete2,
         status=match.status,
         started_at=match.started_at,
         ended_at=match.ended_at,
@@ -66,6 +75,12 @@ def to_bracket_match_schema(bracket_match: BracketMatch, main_rounds: int) -> Br
             winner_id=match.winner_id,
             score_athlete1=match.score_athlete1,
             score_athlete2=match.score_athlete2,
+            yuko_athlete1=match.yuko_athlete1,
+            wazaari_athlete1=match.wazaari_athlete1,
+            ippon_athlete1=match.ippon_athlete1,
+            yuko_athlete2=match.yuko_athlete2,
+            wazaari_athlete2=match.wazaari_athlete2,
+            ippon_athlete2=match.ippon_athlete2,
             status=match.status,
             started_at=match.started_at,
             ended_at=match.ended_at,

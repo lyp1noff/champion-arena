@@ -1,10 +1,26 @@
 import uuid
 from datetime import UTC, date, datetime, time
-from typing import Annotated, Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, Self
 
-from pydantic import AliasPath, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, computed_field
+from champion_domain import (
+    TECHNIQUE_FIELDS,
+    ApplicationStatus,
+    BracketStatus,
+    MatchStatus,
+    TournamentStatus,
+    technique_counts_error,
+)
+from pydantic import (
+    AliasPath,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+    model_validator,
+)
 
-from champion_domain import ApplicationStatus, BracketStatus, MatchStatus, TournamentStatus
 from src.models import BracketType
 
 
@@ -240,6 +256,26 @@ class BracketMatchAthlete(OrmResponseModel):
         return [link.coach.last_name for link in self.coach_links if getattr(link, "coach", None) is not None]
 
 
+class StandingRowSchema(BaseModel):
+    """One athlete in a round robin group table. Technique totals are None when not all bouts have them."""
+
+    athlete_id: int
+    position: int
+    bouts: int
+    wins: int
+    draws: int = 0
+    losses: int
+    points: int = 0
+    scored: int
+    conceded: int
+    ippon_for: Optional[int] = None
+    ippon_against: Optional[int] = None
+    wazaari_for: Optional[int] = None
+    wazaari_against: Optional[int] = None
+    tie_break: Optional[str] = None
+    unresolved: bool = False
+
+
 class BracketBase(OrmResponseModel):
     category: str = Field(validation_alias=AliasPath("category", "name"))
     type: str
@@ -251,6 +287,7 @@ class BracketBase(OrmResponseModel):
     place_2: Optional[BracketMatchAthlete] = Field(default=None, validation_alias="place_2_athlete")
     place_3_a: Optional[BracketMatchAthlete] = Field(default=None, validation_alias="place_3_a_athlete")
     place_3_b: Optional[BracketMatchAthlete] = Field(default=None, validation_alias="place_3_b_athlete")
+    standings: Optional[list[StandingRowSchema]] = None
 
 
 class BracketParticipantSchema(OrmResponseModel):
@@ -307,6 +344,32 @@ class BracketUpdateSchema(BaseModel):
     category_id: Optional[int] = None
 
 
+class MatchTechniqueFields(BaseModel):
+    """Yuko (1), waza-ari (2) and ippon (3) counts behind each score; None when unknown."""
+
+    yuko_athlete1: Optional[int] = Field(default=None, ge=0)
+    wazaari_athlete1: Optional[int] = Field(default=None, ge=0)
+    ippon_athlete1: Optional[int] = Field(default=None, ge=0)
+    yuko_athlete2: Optional[int] = Field(default=None, ge=0)
+    wazaari_athlete2: Optional[int] = Field(default=None, ge=0)
+    ippon_athlete2: Optional[int] = Field(default=None, ge=0)
+
+
+class MatchTechniques(MatchTechniqueFields):
+    """Technique counts from an operator: all six or none, and they must add up to the scores."""
+
+    @model_validator(mode="after")
+    def _techniques_complete_and_consistent(self) -> Self:
+        error = technique_counts_error(
+            {name: getattr(self, name) for name in TECHNIQUE_FIELDS},
+            getattr(self, "score_athlete1", None),
+            getattr(self, "score_athlete2", None),
+        )
+        if error:
+            raise ValueError(error)
+        return self
+
+
 class MatchSchema(OrmResponseModel):
     id: uuid.UUID
     round_type: Optional[str] = None
@@ -318,6 +381,12 @@ class MatchSchema(OrmResponseModel):
     winner: Optional[BracketMatchAthlete]
     score_athlete1: Optional[int] = None
     score_athlete2: Optional[int] = None
+    yuko_athlete1: Optional[int] = None
+    wazaari_athlete1: Optional[int] = None
+    ippon_athlete1: Optional[int] = None
+    yuko_athlete2: Optional[int] = None
+    wazaari_athlete2: Optional[int] = None
+    ippon_athlete2: Optional[int] = None
     status: MatchStatus
     started_at: Optional[datetime] = None
     ended_at: Optional[datetime] = None
@@ -328,10 +397,11 @@ class MatchScoreUpdate(BaseModel):
     score_athlete2: Optional[int] = None
 
 
-class MatchFinishRequest(BaseModel):
+class MatchFinishRequest(MatchTechniques):
     score_athlete1: int
     score_athlete2: int
-    winner_id: int
+    # None is a draw, allowed only in a round robin bout.
+    winner_id: Optional[int] = None
 
 
 class BracketMatchResponse(OrmResponseModel):
@@ -445,7 +515,7 @@ class SyncParticipant(BaseModel):
     seed: int
 
 
-class SyncMatch(BaseModel):
+class SyncMatch(MatchTechniqueFields):
     id: uuid.UUID
     round_number: int
     position: int

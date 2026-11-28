@@ -36,6 +36,18 @@ from .round_robin import (
     SeededParticipant,
     plan_round_robin_bracket,
 )
+from .round_robin_standings import (
+    RoundRobinBout,
+    RoundRobinStandings,
+    StandingRow,
+    StandingStats,
+    Techniques,
+    TieBreak,
+    compute_round_robin_stats,
+    group_points,
+    rank_round_robin,
+    round_robin_placements,
+)
 from .single_elimination import (
     plan_single_elimination_bracket,
     resolve_bye_advancements,
@@ -82,4 +94,14 @@ __all__ = [
     "PlacementMatchInput",
     "BracketPlacements",
     "compute_bracket_placements",
+    "RoundRobinBout",
+    "RoundRobinStandings",
+    "StandingRow",
+    "StandingStats",
+    "Techniques",
+    "TieBreak",
+    "compute_round_robin_stats",
+    "group_points",
+    "rank_round_robin",
+    "round_robin_placements",
 ]

@@ -1,23 +1,23 @@
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
+
 from champion_domain import (
+    TECHNIQUE_FIELDS,
     BracketStatus,
     FinishedMainMatch,
     MatchStatus,
-    PlacementMatchInput,
     ProgressionAction,
+    TournamentStatus,
     bump_bracket_version,
     can_finish_match,
     can_start_match,
     can_update_scores,
-    compute_bracket_placements,
     decide_finish_flow_post,
     decide_finish_flow_runtime,
     plan_repechage_generation,
     should_finish_tournament,
     should_generate_repechage,
-    TournamentStatus,
 )
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -38,6 +38,7 @@ from src.models import (
 )
 from src.schemas import MatchFinishRequest, MatchScoreUpdate
 from src.services.live import publish_bracket_changes
+from src.services.placements import recompute_bracket_placements
 
 MatchId = UUID
 
@@ -61,6 +62,8 @@ async def _load_match_or_404(db: AsyncSession, match_id: MatchId, include_bracke
     if match is None:
         raise HTTPException(404, "Match not found")
     return match
+
+
 async def _apply_winner_to_next_match(
     db: AsyncSession,
     bm: BracketMatch,
@@ -110,40 +113,20 @@ async def _apply_winner_to_next_match(
             next_match.athlete2_id = winner_id
 
 
+async def _is_round_robin_match(db: AsyncSession, match_id: UUID) -> bool:
+    bracket_type = await db.scalar(
+        select(Bracket.type)
+        .join(BracketMatch, BracketMatch.bracket_id == Bracket.id)
+        .where(BracketMatch.match_id == match_id)
+    )
+    return bracket_type == BracketType.ROUND_ROBIN.value
+
+
 async def _recompute_bracket_placements(db: AsyncSession, bracket_id: int) -> None:
     bracket = await db.get(Bracket, bracket_id)
     if bracket is None:
         return
-
-    rows = (
-        await db.execute(
-            select(BracketMatch, Match)
-            .join(Match, Match.id == BracketMatch.match_id)
-            .where(BracketMatch.bracket_id == bracket_id)
-        )
-    ).all()
-    placements = compute_bracket_placements(
-        [
-            PlacementMatchInput(
-                round_number=bm.round_number,
-                stage=match.stage,
-                status=MatchStatus(match.status),
-                winner_id=match.winner_id,
-                athlete1_id=match.athlete1_id,
-                athlete2_id=match.athlete2_id,
-                repechage_side=match.repechage_side,
-                repechage_step=match.repechage_step,
-            )
-            for bm, match in rows
-        ],
-        repechage_stage_value=MatchStage.REPECHAGE.value,
-        finished_status_value=MatchStatus.FINISHED,
-    )
-
-    bracket.place_1_id = placements.place_1_id
-    bracket.place_2_id = placements.place_2_id
-    bracket.place_3_a_id = placements.place_3_a_id
-    bracket.place_3_b_id = placements.place_3_b_id
+    await recompute_bracket_placements(db, bracket)
 
 
 async def _ensure_repechage_generated(db: AsyncSession, bracket_id: int) -> bool:
@@ -321,8 +304,16 @@ async def finish_match(
     if not can_finish:
         raise HTTPException(400, finish_error)
 
+    if result.winner_id is None:
+        if not await _is_round_robin_match(db, match.id):
+            raise HTTPException(400, "Only a round robin bout can end in a draw")
+    elif result.winner_id not in (match.athlete1_id, match.athlete2_id):
+        raise HTTPException(400, "Winner must be one of the match athletes")
+
     match.score_athlete1 = result.score_athlete1
     match.score_athlete2 = result.score_athlete2
+    for field in TECHNIQUE_FIELDS:
+        setattr(match, field, getattr(result, field))
     match.winner_id = result.winner_id
     match.status = MatchStatus.FINISHED.value
     match.ended_at = datetime.now(UTC)

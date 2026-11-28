@@ -8,7 +8,7 @@ from src.models import Athlete, BracketParticipant
 
 
 async def _create_bracket_with_participants(
-    client: AsyncClient, db_session, participants_count: int
+    client: AsyncClient, db_session, participants_count: int, bracket_type: str = "single_elimination"
 ) -> tuple[int, list[int]]:
     category_response = await client.post(
         "/categories",
@@ -38,7 +38,7 @@ async def _create_bracket_with_participants(
             "tournament_id": tournament_id,
             "category_id": category_id,
             "group_id": 1,
-            "type": "single_elimination",
+            "type": bracket_type,
         },
     )
     assert bracket_response.status_code == 200
@@ -198,3 +198,101 @@ async def test_final_winner_does_not_enter_repechage(client: AsyncClient, db_ses
             assert athlete1["id"] != final_winner_id
         if athlete2 is not None:
             assert athlete2["id"] != final_winner_id
+
+
+@pytest.mark.asyncio
+async def test_round_robin_places_follow_the_group_table(client: AsyncClient, db_session) -> None:
+    # Group of four, the lower id always wins with one waza-ari, so the table is athlete order.
+    bracket_id, athlete_ids = await _create_bracket_with_participants(
+        client, db_session, participants_count=4, bracket_type="round_robin"
+    )
+    matches = await _get_bracket_matches(client, bracket_id)
+    assert len(matches) == 6
+
+    for bm in matches:
+        match = bm["match"]
+        a1, a2 = match["athlete1"]["id"], match["athlete2"]["id"]
+        winner = min(a1, a2)
+        assert (await client.post(f"/matches/{match['id']}/start")).status_code == 200
+        response = await client.post(
+            f"/matches/{match['id']}/finish",
+            json={
+                "score_athlete1": 2 if winner == a1 else 0,
+                "score_athlete2": 2 if winner == a2 else 0,
+                "winner_id": winner,
+                "yuko_athlete1": 0,
+                "wazaari_athlete1": 1 if winner == a1 else 0,
+                "ippon_athlete1": 0,
+                "yuko_athlete2": 0,
+                "wazaari_athlete2": 1 if winner == a2 else 0,
+                "ippon_athlete2": 0,
+            },
+        )
+        assert response.status_code == 200
+
+    bracket = (await client.get(f"/brackets/{bracket_id}")).json()
+    assert [bracket[key]["id"] for key in ("place_1", "place_2", "place_3_a", "place_3_b")] == athlete_ids
+    standings = bracket["standings"]
+    assert [row["athlete_id"] for row in standings] == athlete_ids
+    assert [row["wins"] for row in standings] == [3, 2, 1, 0]
+    assert standings[0]["wazaari_for"] == 3
+
+
+@pytest.mark.asyncio
+async def test_finish_rejects_techniques_that_do_not_add_up(client: AsyncClient, db_session) -> None:
+    bracket_id, _ = await _create_bracket_with_participants(
+        client, db_session, participants_count=2, bracket_type="round_robin"
+    )
+    match = (await _get_bracket_matches(client, bracket_id))[0]["match"]
+    assert (await client.post(f"/matches/{match['id']}/start")).status_code == 200
+    response = await client.post(
+        f"/matches/{match['id']}/finish",
+        json={
+            "score_athlete1": 3,
+            "score_athlete2": 0,
+            "winner_id": match["athlete1"]["id"],
+            "yuko_athlete1": 1,
+            "wazaari_athlete1": 0,
+            "ippon_athlete1": 0,
+            "yuko_athlete2": 0,
+            "wazaari_athlete2": 0,
+            "ippon_athlete2": 0,
+        },
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_draw_allowed_only_in_round_robin(client: AsyncClient, db_session) -> None:
+    rr_id, rr_athletes = await _create_bracket_with_participants(
+        client, db_session, participants_count=3, bracket_type="round_robin"
+    )
+    a, b, c = rr_athletes
+    for bm in await _get_bracket_matches(client, rr_id):
+        match = bm["match"]
+        pair = {match["athlete1"]["id"], match["athlete2"]["id"]}
+        assert (await client.post(f"/matches/{match['id']}/start")).status_code == 200
+        if pair == {a, b}:
+            payload = {"score_athlete1": 1, "score_athlete2": 1, "winner_id": None}
+        else:
+            winner = a if a in pair else b  # both beat C
+            payload = {
+                "score_athlete1": 1 if match["athlete1"]["id"] == winner else 0,
+                "score_athlete2": 1 if match["athlete2"]["id"] == winner else 0,
+                "winner_id": winner,
+            }
+            if winner == a:  # A scores more, so A is first
+                payload = {key: value * 2 if key.startswith("score") else value for key, value in payload.items()}
+        assert (await client.post(f"/matches/{match['id']}/finish", json=payload)).status_code == 200
+
+    bracket = (await client.get(f"/brackets/{rr_id}")).json()
+    assert [row["points"] for row in bracket["standings"]] == [4, 4, 0]
+    assert [bracket[key]["id"] if bracket[key] else None for key in ("place_1", "place_2", "place_3_a")] == [a, b, c]
+
+    se_id, _ = await _create_bracket_with_participants(client, db_session, participants_count=2)
+    match = (await _get_bracket_matches(client, se_id))[0]["match"]
+    assert (await client.post(f"/matches/{match['id']}/start")).status_code == 200
+    response = await client.post(
+        f"/matches/{match['id']}/finish", json={"score_athlete1": 1, "score_athlete2": 1, "winner_id": None}
+    )
+    assert response.status_code == 400
