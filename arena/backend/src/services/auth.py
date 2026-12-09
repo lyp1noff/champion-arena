@@ -2,8 +2,8 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import jwt
 from fastapi import HTTPException
-from jose import jwt
 from passlib.context import CryptContext
 from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -1,9 +1,9 @@
 from datetime import date
 
+import jwt
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
-from jose import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import config

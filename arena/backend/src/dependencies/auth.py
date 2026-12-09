@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 from typing import Any
 
+import jwt
 from fastapi import Depends, HTTPException, Request
-from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +32,7 @@ def get_current_user(request: Request) -> dict[str, Any]:
 
     try:
         payload: dict[str, Any] = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
     exp = payload.get("exp")

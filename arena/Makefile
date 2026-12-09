@@ -1,9 +1,9 @@
 # Backend
 back-format:
-	cd backend && uv run black . && uv run isort .
+	cd backend && uv run ruff check --select I --fix . && uv run ruff format .
 
 back-lint:
-	cd backend && uv run flake8 . && uv run mypy .
+	cd backend && uv run ruff check . && uv run mypy .
 
 back-test:
 	cd backend && uv run pytest

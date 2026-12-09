@@ -1,8 +1,8 @@
 from typing import Any
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import DEV_MODE, JWT_SECRET
@@ -103,7 +103,7 @@ async def refresh_token(request: Request, db: AsyncSession = Depends(get_db)) ->
             path="/",
         )
         return response
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
 
