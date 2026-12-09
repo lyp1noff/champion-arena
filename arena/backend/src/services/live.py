@@ -13,7 +13,7 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.logger import logger
-from src.schemas import BracketHeader, BracketMatchResponse, BracketResponse, BracketsUpdated, BracketState
+from src.schemas import BracketHeader, BracketMatchResponse, BracketResponse, BracketState, BracketsUpdated
 from src.services.brackets import get_bracket, get_bracket_matches
 from src.services.broadcast import broadcast
 

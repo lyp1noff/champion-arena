@@ -1,4 +1,5 @@
 import uuid
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +22,7 @@ async def get_match(
     match = await get_match_service(db, id)
     return MatchSchema.model_validate(match)
 
+
 @router.post("/{id}/start")
 async def start_match(
     id: uuid.UUID,
@@ -28,6 +30,8 @@ async def start_match(
 ) -> MatchSchema:
     match = await start_match_service(db, id)
     return MatchSchema.model_validate(match)
+
+
 @router.post("/{id}/finish")
 async def finish_match(
     id: uuid.UUID,

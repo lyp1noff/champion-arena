@@ -1,10 +1,10 @@
 from datetime import date, datetime, time
 from typing import List, Optional
 
+from champion_domain import MatchStatus
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, Time, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column, relationship
 
-from champion_domain import MatchStatus
 from src.statuses import SyncWorkerPhase
 
 

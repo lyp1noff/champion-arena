@@ -4,7 +4,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.config import DEV_MODE
 from src.routers import routers
 
-
 app = FastAPI(
     root_path="/api",
     docs_url="/docs" if DEV_MODE else None,

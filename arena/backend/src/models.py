@@ -3,6 +3,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Any, Optional
 
+from champion_domain import ApplicationStatus, BracketStatus, MatchStatus, TournamentStatus
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -22,8 +23,6 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
-
-from champion_domain import ApplicationStatus, BracketStatus, MatchStatus, TournamentStatus
 
 from .database import Base
 

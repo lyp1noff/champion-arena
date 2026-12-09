@@ -3,9 +3,9 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
+from champion_domain import MatchStatus
 from httpx import AsyncClient
 from sqlalchemy import select
-from champion_domain import MatchStatus
 
 from src.models import Athlete, Bracket, BracketMatch, BracketStatus, Category, Match, Tournament
 

@@ -1,11 +1,8 @@
 from datetime import date, datetime, time
-from typing import Optional
-
-from typing import Self
-
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Optional, Self
 
 from champion_domain import TECHNIQUE_FIELDS, BracketStatus, MatchStatus, TournamentStatus, technique_counts_error
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class CustomBaseModel(BaseModel):

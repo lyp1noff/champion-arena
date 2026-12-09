@@ -2,8 +2,8 @@
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "tatami_0002"
 down_revision: str | None = "tatami_0001"
@@ -19,7 +19,9 @@ def upgrade() -> None:
     op.execute("ALTER TABLE outbox_items ADD COLUMN IF NOT EXISTS last_attempt_at TIMESTAMPTZ")
     op.execute("ALTER TABLE outbox_items ADD COLUMN IF NOT EXISTS lease_until TIMESTAMPTZ")
     op.execute("ALTER TABLE outbox_items ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_outbox_items_delivery ON outbox_items (status, next_attempt_at, created_at)")
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_outbox_items_delivery ON outbox_items (status, next_attempt_at, created_at)"
+    )
     op.execute("UPDATE outbox_items SET status = 'retry_wait' WHERE status IN ('failed', 'processing')")
     op.execute("UPDATE outbox_items SET status = 'dead_letter' WHERE status = 'skipped'")
     op.execute("ALTER TABLE outbox_items DROP COLUMN IF EXISTS max_retries")
@@ -78,11 +80,19 @@ def upgrade() -> None:
     op.execute("DROP TABLE IF EXISTS match_states")
     op.execute("DROP TABLE IF EXISTS tatami_schema_migrations")
 
-    op.execute("UPDATE tournaments SET status = 'draft' WHERE status NOT IN ('draft', 'upcoming', 'started', 'finished')")
-    op.execute("UPDATE brackets SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'started', 'finished')")
+    op.execute(
+        "UPDATE tournaments SET status = 'draft' WHERE status NOT IN ('draft', 'upcoming', 'started', 'finished')"
+    )
+    op.execute(
+        "UPDATE brackets SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'started', 'finished')"
+    )
     op.execute("UPDATE matches SET status = 'not_started' WHERE status NOT IN ('not_started', 'started', 'finished')")
-    op.execute("UPDATE outbox_items SET status = 'dead_letter' WHERE status NOT IN ('pending', 'processing', 'retry_wait', 'success', 'dead_letter')")
-    op.execute("UPDATE outbox_worker_state SET phase = 'starting' WHERE phase NOT IN ('starting', 'idle', 'working', 'offline_wait', 'stopped')")
+    op.execute(
+        "UPDATE outbox_items SET status = 'dead_letter' WHERE status NOT IN ('pending', 'processing', 'retry_wait', 'success', 'dead_letter')"
+    )
+    op.execute(
+        "UPDATE outbox_worker_state SET phase = 'starting' WHERE phase NOT IN ('starting', 'idle', 'working', 'offline_wait', 'stopped')"
+    )
 
     constraints = (
         ("tournaments", "ck_tournaments_status", "status IN ('draft', 'upcoming', 'started', 'finished')"),
@@ -121,5 +131,7 @@ def downgrade() -> None:
     ):
         op.drop_constraint(name, table, type_="check")
     op.add_column("brackets", sa.Column("state", sa.String(), nullable=True))
-    op.execute("UPDATE brackets SET state = CASE WHEN status = 'finished' THEN 'finished' WHEN status = 'started' THEN 'running' ELSE 'draft' END")
+    op.execute(
+        "UPDATE brackets SET state = CASE WHEN status = 'finished' THEN 'finished' WHEN status = 'started' THEN 'running' ELSE 'draft' END"
+    )
     op.alter_column("brackets", "state", nullable=False)

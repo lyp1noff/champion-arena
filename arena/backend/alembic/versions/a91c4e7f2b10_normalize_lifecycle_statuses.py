@@ -6,8 +6,8 @@ Revises: 8f2e4a1b6c9d
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "a91c4e7f2b10"
 down_revision: str | None = "8f2e4a1b6c9d"
@@ -33,10 +33,18 @@ def upgrade() -> None:
 
     # LEGACY_STATUS_VALUES: repair out-of-vocabulary values before enforcing
     # the canonical enums. Remove this compatibility once all databases pass.
-    op.execute("UPDATE tournaments SET status = 'draft' WHERE status IS NULL OR status NOT IN ('draft', 'upcoming', 'started', 'finished')")
-    op.execute("UPDATE applications SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'approved', 'rejected')")
-    op.execute("UPDATE brackets SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'started', 'finished')")
-    op.execute("UPDATE matches SET status = 'not_started' WHERE status IS NULL OR status NOT IN ('not_started', 'started', 'finished')")
+    op.execute(
+        "UPDATE tournaments SET status = 'draft' WHERE status IS NULL OR status NOT IN ('draft', 'upcoming', 'started', 'finished')"
+    )
+    op.execute(
+        "UPDATE applications SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'approved', 'rejected')"
+    )
+    op.execute(
+        "UPDATE brackets SET status = 'pending' WHERE status IS NULL OR status NOT IN ('pending', 'started', 'finished')"
+    )
+    op.execute(
+        "UPDATE matches SET status = 'not_started' WHERE status IS NULL OR status NOT IN ('not_started', 'started', 'finished')"
+    )
 
     op.create_check_constraint(
         "ck_tournaments_status",

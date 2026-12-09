@@ -6,8 +6,8 @@ Revises: a91c4e7f2b10
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "b4c5d6e7f8a9"
 down_revision: str | None = "5d7f9b1c3e46"

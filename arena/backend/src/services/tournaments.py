@@ -4,9 +4,9 @@ from collections import defaultdict
 from datetime import UTC, datetime
 
 from champion_domain import (
+    TOURNAMENT_STATUS_TRANSITIONS,
     ApplicationStatus,
     BracketStatus,
-    TOURNAMENT_STATUS_TRANSITIONS,
     TournamentStatus,
     admin_can_transition,
 )

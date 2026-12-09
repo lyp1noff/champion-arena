@@ -1,6 +1,5 @@
-from champion_domain import compute_main_rounds
+from champion_domain import BracketStatus, compute_main_rounds
 from fastapi import APIRouter, Depends, HTTPException
-from champion_domain import BracketStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload

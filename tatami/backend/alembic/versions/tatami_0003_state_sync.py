@@ -10,7 +10,6 @@ worker never retried them, so re-sending could overwrite a past tournament.
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-
 from alembic import op
 
 revision: str = "tatami_0003"

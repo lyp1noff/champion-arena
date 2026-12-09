@@ -10,12 +10,12 @@ Rules (see champion_domain.application_policy):
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
+from champion_domain import ApplicationStatus, TournamentStatus, coach_can_edit, coach_can_resubmit, coach_can_withdraw
 from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from champion_domain import ApplicationStatus, TournamentStatus, coach_can_edit, coach_can_resubmit, coach_can_withdraw
 from src.logger import logger
 from src.models import (
     Application,

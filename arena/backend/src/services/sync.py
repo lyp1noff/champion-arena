@@ -12,7 +12,6 @@ from uuid import UUID
 from champion_domain import (
     TECHNIQUE_FIELDS,
     BracketStatus,
-    MatchStatus,
     TournamentStatus,
 )
 from sqlalchemy import delete, func, select

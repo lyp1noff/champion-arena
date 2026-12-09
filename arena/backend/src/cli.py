@@ -1,8 +1,8 @@
 import asyncio
 
 import typer
-
 from champion_domain import BracketStatus
+
 from src.database import get_async_session
 from src.models import Bracket, BracketType
 from src.services import auth

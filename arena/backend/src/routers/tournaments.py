@@ -29,7 +29,6 @@ from src.services.tournaments import create_tournament as create_tournament_serv
 from src.services.tournaments import delete_tournament as delete_tournament_service
 from src.services.tournaments import generate_brackets_export_file as generate_brackets_export_file_service
 from src.services.tournaments import get_applications as get_applications_service
-from src.services.tournaments import review_application as review_application_service
 from src.services.tournaments import get_matches_for_tournament_full as get_matches_for_tournament_full_service
 from src.services.tournaments import get_participant_count_per_coach as get_participant_count_per_coach_service
 from src.services.tournaments import get_tournament as get_tournament_service
@@ -40,6 +39,7 @@ from src.services.tournaments import list_tournaments as list_tournaments_servic
 from src.services.tournaments import regenerate_tournament as regenerate_tournament_service
 from src.services.tournaments import remove_competitor as remove_competitor_service
 from src.services.tournaments import replace_timetable_entries as replace_timetable_entries_service
+from src.services.tournaments import review_application as review_application_service
 from src.services.tournaments import start_tournament as start_tournament_service
 from src.services.tournaments import submit_application as submit_application_service
 from src.services.tournaments import update_tournament as update_tournament_service
